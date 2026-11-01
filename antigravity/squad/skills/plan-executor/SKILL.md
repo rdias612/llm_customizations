@@ -30,7 +30,7 @@ Esta skill consome um arquivo de plano (`.md`) e coordena os subagentes `code-im
 3. Caso o cabeçalho ainda esteja como `- **Status**: [ ] Planejado`, atualize-o para `- **Status**: [ ] Em Execução`.
 4. **Git Pre-Flight Check**:
    - Execute `git rev-parse --is-inside-work-tree` via `run_command`.
-   - Se for repositório Git: confirme se `user.name` e `user.email` estão configurados (`git config user.name`). Se não estiverem, adicione argumentos transientes (`-c user.name="Agent Orchestrator" -c user.email="orchestrator@agent.local"`) nos comandos de commit subsequentes.
+   - Se for repositório Git: confirme se `user.name` e `user.email` estão configurados (`git config user.name`). Se não estiverem, adicione argumentos transientes (`-c user.name="Squad" -c user.email="squad@agent.local"`) nos comandos de commit subsequentes.
    - Se NÃO for repositório Git: desative os commits e opere graciosamente em modo *Checklist-Only*.
 
 ### Passo 2: Execução Sequencial da Etapa $K$
