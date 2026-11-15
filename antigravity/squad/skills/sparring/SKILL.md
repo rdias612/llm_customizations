@@ -1,0 +1,130 @@
+---
+name: sparring
+description: >-
+  Use esta skill quando o usuário quiser debater, amadurecer ou refinar uma ideia
+  ainda pouco definida para uma funcionalidade nova, tela nova ou mudança complexa
+  (ou quando estiver em dúvida entre abordagens técnicas e quiser comparar 3 opções),
+  fazendo perguntas para encontrar buracos no pedido e gerando 'spec/<funcionalidade_resumida>.md'
+  pronta para o 'plan-designer'.
+---
+
+# Sparring (Refinador de Ideias, Exploração de Opções e Especificação)
+
+Esta skill atua como um parceiro de entrevista técnica e de produto para transformar uma ideia ainda crua ou pouco refinada em uma especificação clara, sem buracos, gravada em `spec/<funcionalidade_resumida>.md` e pronta para ser consumida pelo `plan-designer`.
+
+Quando o usuário estiver em dúvida sobre qual caminho seguir em uma decisão, o `sparring` oferece dois níveis de apoio: **Comparação Rápida no Chat (Nível 1)** para decisões conceituais/fluxo ou **Exploração Profunda em Trio (Nível 2)** disparando 3 subagentes `divergent-generator` em paralelo para materializar 3 soluções técnicas concretas antes de bater o martelo.
+
+---
+
+## Princípios de Operação
+1. **Zero Alteração em Código de Produção**: O foco exclusivo é entender o desejo real do usuário, destravar dúvidas de abordagem, encontrar lacunas no pedido e consolidar `spec/<funcionalidade_resumida>.md`.
+2. **Contexto Antes de Perguntar (*Technical Brief*)**: Antes de fazer perguntas, inspecione rapidamente o repositório (`AGENTS.md`, rotas, telas ou módulos relacionados) para entender como as partes relevantes funcionam hoje e nunca perguntar o que o código já responde.
+3. **Perguntas com Consequência Prática (*Socratic Consequence*)**: Evite perguntas genéricas de formulário. Ancore cada pergunta em um caso concreto do projeto ou numa consequência real (ex.: *"Hoje X funciona assim; se fizermos Y, acontece Z — como prefere tratar?"*), dizendo brevemente o que a resposta muda no que será construído.
+4. **Entrevista Enxuta e Guiada (`ask_question`)**: Pergunte apenas o que muda o resultado final. Conduza rodadas curtas (2 a 4 perguntas por vez) via `ask_question`, oferecendo uma opção inicial `(Recommended)` baseada no padrão do projeto e, em decisões de abordagem/arquitetura onde o usuário possa ter dúvida, inclua uma opção para explorar alternativas (*"Não tenho certeza — me mostre 3 opções antes de eu decidir"*).
+5. **Transparência entre Decisão do Usuário vs. Sugestão do Agente**: Nunca misture o que o usuário decidiu com padrões que você assumiu sozinho. Um *default* que o usuário não viu é um *default* que ele não pôde rejeitar.
+6. **Parada Obrigatória Antes do Plano**: Nunca gere o plano técnico (`plans/<slug>.md`) nem escreva código no mesmo turno em que criar a spec sem a aprovação explícita do usuário.
+
+---
+
+## Fluxo de Execução
+
+### Passo 1: Leitura Rápida de Contexto (Silenciosa)
+1. Leia `AGENTS.md` / `GEMINI.md` (se existirem) e localize rapidamente arquivos, telas, componentes ou modelos de dados relacionados à ideia do usuário.
+2. Identifique como o fluxo relacionado funciona hoje, o que a mudança tocaria e se há alguma restrição, conflito ou caminho mais simples no código que o usuário talvez não tenha considerado.
+
+### Passo 2: Caça a Buracos e Entrevista (`ask_question`)
+Analise a ideia procurando buracos reais conforme a natureza do pedido:
+- **Se for uma Tela / Interface nova**:
+  - Quais informações, campos e ações precisam existir na tela e qual o objetivo principal do usuário ao abri-la?
+  - De onde vêm os dados e o que acontece ao submeter/clicar em cada ação?
+  - Como a tela se comporta vazia (*empty state*), carregando (*loading*) ou em caso de erro?
+  - Como o usuário chega até ela (menu, botão, rota) e quem tem acesso?
+- **Se for uma Funcionalidade / Fluxo ou Mudança Complexa**:
+  - Qual é o fluxo principal do início ao fim (gatilho $\rightarrow$ processamento $\rightarrow$ resultado)?
+  - O que deve acontecer nos casos de borda, concorrência, dados inválidos, falha ou limite?
+  - Como isso interage com dados ou fluxos que já existem no sistema?
+  - O que **não** deve entrar nessa entrega (*Fora de Escopo*) e o que faria a entrega ser ruim mesmo funcionando tecnicamente (*Anti-Goals*)?
+
+Conduza a entrevista:
+1. Antes ou junto da primeira chamada `ask_question`, apresente em 3–5 linhas o que você entendeu do pedido e qualquer descoberta relevante do código atual.
+2. Formule de **2 a 4 perguntas diretas e específicas ao projeto** em uma chamada `ask_question`, colocando na primeira alternativa de cada pergunta a recomendação mais aderente ao projeto prefixada com `(Recommended)`.
+3. Em perguntas sobre arquitetura, estrutura ou fluxo onde o usuário possa não saber qual caminho escolher, adicione a alternativa: `"Não tenho certeza — compare 3 opções para me ajudar a decidir"`.
+4. Se as respostas revelarem uma nova bifurcação importante, faça mais uma rodada curta de `ask_question` até que o desejo esteja fechado e sem ambiguidades.
+
+---
+
+### Passo 2.5 (Sob Demanda): Destravando Dúvidas com 3 Opções (Nível 1 no Chat vs. Nível 2 Trio em Disco)
+
+Sempre que o usuário escolher *"Não tenho certeza — compare 3 opções..."* ou pedir sugestões/exemplos para decidir entre caminhos:
+
+#### Nível 1 — Comparação Rápida no Chat (Dúvidas de Produto, Fluxo ou Escopo)
+Se a dúvida for de comportamento, UX ou decisão arquitetural rápida que não exige ver código extenso:
+1. Apresente diretamente no chat uma **matriz enxuta com 3 abordagens contrastantes** (Pontos Fortes, Trade-offs e sua Recomendação Opinativa).
+2. Caso o usuário ainda queira ver o código/estrutura detalhada das 3 antes de decidir, ofereça disparar o **Nível 2 (Trio Técnico)**; caso contrário, colete a escolha via `ask_question` e siga para o Passo 3.
+
+#### Nível 2 — Exploração Técnica em Trio (`divergent-generator` x3 em `spec/opcoes_<slug>/`)
+Se a dúvida for técnica/estrutural e o usuário quiser ver **3 soluções/exemplos concretos em código ou arquitetura** para decidir:
+1. Usando o contexto já levantado no Passo 1 como *Technical Brief* (para que os subagentes não precisem re-explorar o repositório), dispare simultaneamente **3 instâncias de `divergent-generator`** via `invoke_subagent`, gravando em `spec/opcoes_<slug>/` sob **3 restrições de engenharia competitivas**:
+   - **Opção 1 — Direta & In-Place (KISS / Zero Camadas Extras)**: menor superfície possível (1–2 funções/arquivos), direto no ponto de uso (`spec/opcoes_<slug>/opcao_1_direta.<ext>`).
+   - **Opção 2 — Módulo Profundo (*Deep Module* / Interface Mínima)**: complexidade isolada atrás de uma interface pública minúscula (1–3 pontos de entrada) e fácil de testar (`spec/opcoes_<slug>/opcao_2_deep_module.<ext>`).
+   - **Opção 3 — Declarativa / Orientada a Dados (Tabela / Pipeline)**: troca `if/else` imperativos por tabela de decisão, máquina de estados ou composição declarativa (`spec/opcoes_<slug>/opcao_3_declarativa.<ext>`).
+2. Assim que os 3 subagentes responderem, encerre imediatamente as 3 sessões com `manage_subagents(Action="kill", ConversationIds=[...])`.
+3. Apresente no chat os links clicáveis `file:///` para os 3 arquivos, a tabela comparativa de trade-offs, sua **Recomendação Opinativa** (incluindo eventual **Opção Híbrida** combinando o melhor de duas opções) e consulte o usuário via `ask_question`:
+   - `"(Recommended) Escolher a Opção X [ou Híbrida] para compor a spec"`
+   - `"Escolher a Opção Y para compor a spec"`
+   - `"Escolher a Opção Z para compor a spec"`
+4. **Fusão e Limpeza Automática**: Assim que o usuário escolher a opção vencedora, extraia o contrato/decisão técnica dela para incorporar na `spec/<funcionalidade_resumida>.md` (Passo 3) e **delete imediatamente o diretório temporário `spec/opcoes_<slug>/`** via `run_command` (`WaitMsBeforeAsync: 10000`) para não deixar arquivos órfãos no repositório.
+
+---
+
+### Passo 3: Teste do "Arquiteto Cego" (*Builder Check* Mental) e Geração da Spec
+1. **Checklist do Arquiteto Cego**: Antes de gravar o arquivo, releia o que foi definido perguntando a si mesmo: *"Se o `plan-designer` ler apenas este arquivo sem o histórico do chat, há algum ponto onde ele teria que adivinhar e um palpite errado mudaria o que será entregue?"*
+   - Se a dúvida for menor/técnica, decida você mesmo e liste em **Padrões Assumidos pelo Agente**.
+   - Se a dúvida mudar o produto/comportamento para o usuário, pergunte antes de fechar.
+2. Crie o arquivo `spec/<funcionalidade_resumida>.md` (usando `write_file` com `Overwrite: true`, onde `<funcionalidade_resumida>` é um slug curto em kebab-case) seguindo esta estrutura:
+
+```markdown
+# Spec: [Título da Funcionalidade ou Tela]
+
+- **Data**: AAAA-MM-DD
+- **Status**: Refinada (Pronta para `plan-designer`)
+- **Arquivo**: `spec/[funcionalidade_resumida].md`
+
+## 1. O Desejo (Objetivo e Porquê)
+[Descrição clara e direta do que deve ser construído, para quem e qual resultado esperado]
+
+## 2. Comportamento Esperado e Decisões Fechadas
+- **Decisões do Usuário (Fluxo Principal / Estrutura / Abordagem Escolhida)**:
+  - [Decisão explícita 1]
+  - [Decisão explícita 2]
+- **Regras de Negócio e Casos de Borda (Erros, Estados Vazios, Limites)**:
+  - [Comportamento esperado em cada caso levantado]
+- **Padrões Assumidos pelo Agente (Revise se discordar)**:
+  - [Decisão técnica/padrão preenchido pelo agente com base no projeto + motivo curto]
+- **Pontos de Conexão no Projeto**:
+  - [Rotas, telas, componentes, tabelas ou módulos existentes com os quais se conecta]
+
+## 3. Rascunho Visual / Fluxo (Quando for Tela ou Fluxo Visual)
+```text
+[Se envolver tela/layout novo, inclua um rascunho ASCII curto de 6–12 linhas mostrando a disposição dos elementos/ações; caso seja puramente backend, resuma o fluxo ou assinatura do contrato escolhido em 3–8 linhas]
+```
+
+## 4. Fora de Escopo e Restrições (Anti-Goals)
+- **Fora de Escopo (O que NÃO fazer nesta entrega)**:
+  - [Item explicitamente excluído]
+- **Anti-Goals (O que evitar para não degradar a experiência/sistema)**:
+  - [Ex.: não exigir mais cliques no fluxo atual, não quebrar compatibilidade com X]
+
+## 5. Critérios de Aceite
+- [ ] [Critério simples, claro e verificável 1]
+- [ ] [Critério simples, claro e verificável 2]
+- [ ] [Critério simples, claro e verificável 3]
+```
+
+### Passo 4: Revisão e Handoff para o `plan-designer`
+1. Apresente no chat um resumo curto com o link clicável `[spec/<funcionalidade_resumida>.md](file:///<workspace_path>/spec/<funcionalidade_resumida>.md)`, destacando em 2–3 bullets os **Padrões Assumidos pelo Agente** para que o usuário possa conferi-los rapidamente.
+2. Consulte o usuário via `ask_question` para fechar o ciclo:
+   - `(Recommended) Aprovar spec e gerar o plano técnico agora (plan-designer)`
+   - `Aprovar e manter apenas a spec salva em spec/ por enquanto`
+   - `Ajustar pontos ou padrões assumidos na spec`
+3. Se o usuário pedir ajustes, atualize `spec/<funcionalidade_resumida>.md` com `edit_file` e confirme novamente. Se o usuário escolher gerar o plano técnico, acione imediatamente o fluxo da skill `plan-designer` consumindo a spec aprovada.

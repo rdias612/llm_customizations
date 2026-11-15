@@ -1,11 +1,9 @@
 ---
 name: update-docs
 description: >-
-  Use esta skill quando o usuário solicitar atualizar, criar ou sincronizar a documentação
-  técnica (README.md, docs/, guias de API ou docstrings) com o código-fonte atual.
-  Coordena os subagentes 'project-explorer', 'doc-writer' e 'doc-reviewer' utilizando
-  o diretório intermediário temporário 'doc_review/' na raiz do projeto como Blackboard e
-  garantindo que regras de AGENTS.md/design.md supercedam o padrão dos documentos existentes.
+  Use esta skill quando o usuário solicitar criar, atualizar, sincronizar ou auditar
+  a documentação técnica (README.md, docs/, guias de API ou docstrings) contra o
+  código-fonte real e as diretrizes do projeto.
 ---
 
 # Update Docs (Sincronização e Auditoria de Documentação)
@@ -128,7 +126,7 @@ Assim que receber `[VEREDITO: APROVADO]`:
    - Resumo executivo objetivo das alterações realizadas.
    - Tabela dos arquivos de documentação criados ou modificados com links clicáveis `file:///`.
    - Links clicáveis para os artefatos da auditoria em `doc_review/`:
-     - [`doc_spec.md`](file:///doc_review/doc_spec.md) (Diagnóstico e Contrato)
-     - [`changes_summary.md`](file:///doc_review/changes_summary.md) (Resumo das Modificações)
-     - [`review_report.md`](file:///doc_review/review_report.md) (Parecer da Auditoria Aprovado)
+     - [`doc_spec.md`](file:///<workspace_path>/doc_review/doc_spec.md) (Diagnóstico e Contrato)
+     - [`changes_summary.md`](file:///<workspace_path>/doc_review/changes_summary.md) (Resumo das Modificações)
+     - [`review_report.md`](file:///<workspace_path>/doc_review/review_report.md) (Parecer da Auditoria Aprovado)
    - Nota amigável informando que os arquivos temporários em `doc_review/` podem ser mantidos como histórico, excluídos ou adicionados ao `.gitignore`.

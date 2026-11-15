@@ -1,14 +1,13 @@
 {
   "name": "squad",
   "displayName": "Squad",
-  "description": "Suíte enxuta e de alta performance para orquestração de subagentes: design de planos (plan-designer), debate adversário (plan-debater), execução sequencial isolada por etapa com code review e commit atômico (plan-executor), ideação paralela em Blackboard isolado em ideation/ (idea-orchestrator), auditoria search-first de code slop (find-code-slop), geração de 3 abordagens divergentes (divergent-trio) e sincronização cirúrgica de documentação em doc_review/ (update-docs).",
-  "version": "1.16.0",
+  "description": "Suíte enxuta e de alta performance para orquestração de subagentes: refinamento de ideias e exploração de opções técnicas em spec/ (sparring), prototipagem visual e conceitual em trio (concept-trio), design de planos (plan-designer), debate adversário (plan-debater), execução sequencial isolada por etapa com code review e commit atômico (plan-executor), ideação paralela em ideation/ (idea-orchestrator), auditoria e limpeza de code slop tático (find-code-slop), auditoria read-only de duplicação e design estrutural (audit-system-design) e sincronização de documentação em doc_review/ (update-docs).",
+  "version": "1.23.0",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
+    "Vamos refinar uma ideia de funcionalidade ou tela nova usando sparring",
+    "Crie 3 sugestões visuais em HTML para uma nova tela em mockups/ usando concept-trio",
     "Crie um plano técnico detalhado para uma funcionalidade usando plan-designer",
-    "Submeta este plano ao debate Red Team vs Blue Team com plan-debater",
-    "Execute sequencialmente as etapas deste plano usando plan-executor",
-    "Gere 3 exemplos ou abordagens divergentes para um problema com divergent-trio",
-    "Sincronize e audite a documentação técnica com o código usando update-docs"
+    "Execute sequencialmente as etapas deste plano usando plan-executor"
   ]
 }

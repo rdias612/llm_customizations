@@ -2,10 +2,7 @@
 name: idea-orchestrator
 description: >-
   Use esta skill quando o usuário solicitar explorar um projeto (existente ou do zero),
-  analisar o escopo e propor novas ideias de funcionalidades. Coordena 'project-explorer',
-  3 instâncias paralelas de 'feature-ideator' (Produto, Arquitetura/Performance e DX) e
-  'feature-evaluator' usando Blackboard isolado no diretório 'ideation/' e gerando
-  Artefato Nativo de visualização na UI.
+  mapear oportunidades e propor novas ideias de funcionalidades com curadoria e roadmap.
 ---
 
 # Orquestrador de Exploração e Ideação (`idea-orchestrator`)
@@ -51,7 +48,7 @@ flowchart TD
 ## Fluxo de Execução
 
 ### Passo 1: Triagem de Modo (*Brownfield* vs. *Greenfield*) e Preparação
-1. Verifique rapidamente a raiz do workspace (`list_dir`) e o pedido do usuário:
+1. Verifique rapidamente a raiz do workspace e o pedido do usuário:
    - **Brownfield**: Existe código-fonte no repositório.
    - **Greenfield**: Diretório vazio/inicial ou solicitação explícita de ideias para criar um projeto novo. (Se o usuário não tiver especificado domínio ou stack mínima para o projeto novo, faça uma única chamada a `ask_question` para alinhar o objetivo antes de iniciar).
 2. Defina os caminhos do Blackboard no diretório `ideation/`:

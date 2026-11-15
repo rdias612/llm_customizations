@@ -1,15 +1,17 @@
 ---
 name: find-code-slop
 description: >-
-  Use esta skill quando o usuário solicitar detectar, auditar ou encontrar
-  "code slop" (código inchado, redundante, abstrações prematuras, comentários óbvios de IA,
-  escape hatches de tipagem, test slop, dead code ou tratamento defensivo silencioso)
-  no projeto, nas alterações atuais do Git ou em arquivos específicos.
+  Use esta skill quando o usuário solicitar detectar, auditar ou limpar
+  "code slop" (código inchado, abstrações prematuras, comentários óbvios ou
+  redundantes, escape hatches de tipagem, test slop, dead code ou falhas
+  silenciosas) no repositório, nas alterações do Git ou em arquivos/trechos
+  colados no chat. (Para duplicação estrutural de regras, coordenação repetida
+  ou contratos frágeis entre módulos, use 'audit-system-design').
 ---
 
 # Detector e Auditor de Code Slop (`find-code-slop`)
 
-Esta skill identifica cirurgicamente **code slop** — falhas silenciosas, *escape hatches* de tipagem (`any`/`# type: ignore`), over-engineering, *test slop*, código morto e comentários óbvios de IA — mantendo a janela de contexto principal limpa através do subagente `code-slop-auditor` e delegando a limpeza autorizada ao `code-implementer`.
+Esta skill identifica e limpa cirurgicamente **code slop** tático — falhas silenciosas, *escape hatches* de tipagem (`any`/`# type: ignore`), abstrações prematuras, *test slop*, código morto e **comentários/docstrings óbvios ou redundantes** (para removê-los ou melhorá-los explicando o *porquê* e os contratos) — mantendo a janela de contexto principal limpa através do subagente `code-slop-auditor` e delegando a limpeza autorizada ao `code-implementer`.
 
 ---
 
@@ -18,7 +20,7 @@ Esta skill identifica cirurgicamente **code slop** — falhas silenciosas, *esca
 ### Passo 1: Delimitar o Escopo e o Modo de Saída
 Identifique o escopo solicitado pelo usuário:
 1. **Arquivo único pequeno**: você pode inspecioná-lo diretamente ou delegar ao `code-slop-auditor`.
-2. **Modo Delta (Alterações da branch / working tree atual)**: quando o usuário pedir para auditar o que foi alterado recentemente, defina o escopo como os arquivos modificados (*staged* e *unstaged*) e novos (*untracked*) obtidos via `git status --porcelain` e `git --no-pager diff HEAD --name-only`.
+2. **Modo Delta (Alterações da branch / working tree atual)**: quando o usuário pedir para auditar o que foi alterado recentemente, defina o escopo como os arquivos modificados (*staged* e *unstaged*) e novos (*untracked*) obtidos via `git status --porcelain` e `git --no-pager diff HEAD --name-only` (sem assumir `HEAD` em repositório sem commit inicial).
 3. **Diretório amplo ou Repositório completo (Modo *Blackboard*)**:
    - Delegue obrigatoriamente ao subagente `code-slop-auditor`.
    - Defina `<caminho_relatorio>` como `docs/slop_audit_report.md` (se a pasta `docs/` existir) ou `slop_audit_report.md` na raiz, para que o subagente persista o laudo completo em disco sem estourar a janela de contexto principal.
@@ -30,22 +32,23 @@ Invoque `invoke_subagent` (passando apenas a referência de escopo e saída, sem
 - `Workspace`: `"inherit"`
 - `Prompt`:
   - **Para escopo focado / Modo Delta**:
-    > "Audite o escopo `<escopo>` aplicando sua estratégia Search-First & Tool-Assisted e as regras anti-falso-positivo. Respeite o `AGENTS.md` local (se existir) e retorne o relatório completo classificado por gravidade (`🔴 Crítico`, `🟡 Moderado`, `🟢 Cosmético`) com links clicáveis, linhas exatas e evidências."
+    > "Audite o escopo `<escopo>` aplicando sua estratégia Search-First & Tool-Assisted, o Teste de Remoção em wrappers/abstrações e seus limites anti-falso-positivo (sem atribuir autoria por estilo e preservando melhorias acionáveis em comentários redundantes). Respeite o `AGENTS.md` local (se existir) e retorne o relatório completo agrupado por causa-raiz, classificando gravidade (`🔴 Crítico`, `🟡 Moderado`, `🟢 Cosmético`) e confiança (`Confirmado`, `A investigar`, `Descartado`), com links clicáveis, linhas exatas, evidências e limites da análise."
   - **Para diretório amplo / Repositório completo**:
-    > "Audite o escopo `<escopo>` aplicando sua estratégia Search-First & Tool-Assisted e as regras anti-falso-positivo. Respeite o `AGENTS.md` local (se existir), salve o relatório completo classificado por gravidade em `<caminho_relatorio>` e retorne no chat apenas o resumo executivo (máx. 15 linhas) com a contagem por severidade e os top 5 achados mais críticos."
+    > "Audite o escopo `<escopo>` aplicando sua estratégia Search-First & Tool-Assisted, o Teste de Remoção em wrappers/abstrações e seus limites anti-falso-positivo (sem atribuir autoria por estilo e preservando melhorias acionáveis em comentários redundantes). Respeite o `AGENTS.md` local (se existir), salve o relatório completo agrupado por causa-raiz em `<caminho_relatorio>` (separando gravidade de `Confirmado` / `A investigar` / `Descartado` e registrando os limites da análise) e retorne no chat apenas o resumo executivo (máx. 15 linhas) com a contagem por severidade/confiança e os top 5 achados confirmados mais críticos."
 
 ### Passo 3: Apresentação e Decisão de Limpeza (`ask_question`)
 1. Encerre imediatamente o subagente auditor com `manage_subagents(Action="kill")` após receber o relatório.
-2. Apresente o resultado estruturado ao usuário (e o link clicável para `[slop_audit_report.md](file:///<caminho_relatorio>)`, caso tenha sido gerado em disco).
-3. Se houver achados acionáveis, consulte o usuário com a ferramenta `ask_question` oferecendo:
-   - *(Recommended) Limpar apenas os itens `🔴 Crítico` e `🟡 Moderado`*
-   - *Limpar todos os itens (`🔴 Crítico`, `🟡 Moderado` e `🟢 Cosmético`)*
+2. Apresente o resultado estruturado ao usuário (e o link clicável para `[slop_audit_report.md](file:///<caminho_relatorio>)`, caso tenha sido gerado em disco), destacando o que está **`Confirmado`** (elegível para limpeza), o que ficou em **`A investigar`**, eventuais **`Descartado`** relevantes e os limites da análise.
+3. **Se houver apenas zero achados ou nenhum item `Confirmado` acionável**: encerre apenas com o parecer (zero achados é um resultado válido).
+4. **Se houver achados `Confirmado` acionáveis**, consulte o usuário com `ask_question` oferecendo:
+   - *(Recommended) Limpar apenas os itens `Confirmado` (`🔴 Crítico` e `🟡 Moderado`)*
+   - *Limpar todos os itens `Confirmado` (`🔴 Crítico`, `🟡 Moderado` e `🟢 Cosmético`, incluindo melhoria/remoção de comentários redundantes)*
    - *Gerar um plano estruturado em `plans/cleanup-slop.md` (recomendado se a limpeza envolver refatorações em muitos arquivos)*
    - *Manter apenas o relatório (não alterar código)*
 
 ### Passo 4: Execução Delegada da Limpeza (Se Autorizada)
-Nunca edite múltiplos arquivos de produção diretamente no agente principal:
-- **Se o usuário escolher gerar um plano**: siga o fluxo da skill `plan-designer` criando `plans/cleanup-slop.md` a partir dos achados aprovados.
+Nunca edite múltiplos arquivos de produção diretamente no agente principal e **nunca** envie itens `A investigar` para remoção automática sem confirmação prévia:
+- **Se o usuário escolher gerar um plano**: siga o fluxo da skill `plan-designer` criando `plans/cleanup-slop.md` a partir dos achados `Confirmado` aprovados.
 - **Se o usuário autorizar a limpeza imediata**:
-  1. Invoque o subagente `code-implementer` (`Workspace: "inherit"`) passando a lista exata de arquivos/linhas (ou apontando para `<caminho_relatorio>`) e a severidade aprovada (`🔴 + 🟡` ou `Todos`), exigindo 100% de preservação dos contratos externos e execução do comando de build/testes/typecheck do projeto ao final.
+  1. Invoque o subagente `code-implementer` (`Workspace: "inherit"`) passando exclusivamente os achados `Confirmado` na severidade aprovada (`🔴 + 🟡` ou `Todos`), os arquivos/linhas exatos (ou `<caminho_relatorio>`), exigindo 100% de preservação dos contratos externos/fronteiras de segurança e execução do comando de build/testes/typecheck do projeto ao final. No caso de comentários `🟢 Cosmético`, instrua remover apenas comentários narrativos/óbvios e melhorar os necessários para explicar apenas o *porquê* ou invariantes não óbvias.
   2. Encerre o `code-implementer` com `manage_subagents(Action="kill")` após a conclusão e apresente o resumo dos arquivos limpos e o status de verificação (`PASSED`).

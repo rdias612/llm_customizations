@@ -1,10 +1,9 @@
 ---
 name: plan-executor
 description: >-
-  Use esta skill quando o usuário pedir para executar ou continuar a implementação
-  de um arquivo de plano markdown (.md) existente (ex: em 'plans/').
-  Orquestra os subagentes 'code-implementer' e 'code-reviewer' etapa por etapa,
-  atualizando o checklist (- [x]) diretamente no arquivo a cada aprovação.
+  Use esta skill quando o usuário pedir para executar, implementar ou retomar
+  um plano de desenvolvimento com checklist de etapas (em 'plans/', na raiz ou
+  colado diretamente no chat).
 ---
 
 # Plan Executor (Orquestrador de Execução Sequencial)
@@ -16,14 +15,21 @@ Esta skill consome um arquivo de plano (`.md`) e coordena os subagentes `code-im
 2. **Passagem Híbrida de Contexto (Inline $\le 50$ Linhas vs. Referência)**:
    - Se a soma da **Seção 1 (Visão Geral/Restrições)** + **Especificação da Etapa $K$** tiver **$\le 50$ linhas**, injete esse conteúdo diretamente no `Prompt` do subagente (`code-implementer` e `code-reviewer`), poupando o subagente de gastar turnos abrindo o arquivo do plano.
    - Se ultrapassar 50 linhas, passe apenas o caminho do arquivo de plano e o número/nome da Etapa $K$ por referência.
-3. **Express Track para Etapas Nível 1 (Bypass do `code-reviewer` em Micro-Diffs)**:
+3. **Express Track para Etapas Nível 1 com Floor Guard (Bypass Seguro do `code-reviewer`)**:
    - Após o `code-implementer` concluir a Etapa $K$, inspecione o diff dos arquivos da etapa com `git --no-pager diff -- <lista_de_arquivos>`.
-   - Se o diff total tiver **$\le 30$ linhas alteradas** (adições + remoções), sem novos arquivos complexos e **sem** tocar em contratos globais ou arquivos de configuração (`package.json`, `tsconfig.json`, `next.config`, `vite.config`, schemas de banco ou assinaturas exportadas consumidas externamente), **você mesmo (orquestrador)** confere os critérios de aceitação da Etapa $K$ diretamente nesse diff curto e aprova a etapa via **Express Track**, **sem invocar o `code-reviewer`**.
+   - Se o diff total tiver **$\le 30$ linhas alteradas** (adições + remoções), sem novos arquivos complexos, **sem** tocar em contratos globais ou arquivos de configuração (`package.json`, `tsconfig.json`, `next.config`, `vite.config`, schemas de banco ou assinaturas exportadas consumidas externamente) e passar no **Floor Guard**, **você mesmo (orquestrador)** confere os critérios de aceitação da Etapa $K$ diretamente nesse diff curto e aprova a etapa via **Express Track**, **sem invocar o `code-reviewer`**.
 4. **Isolamento Estrito por Etapa e Reutilização no Loop (`send_message`)**:
    - Quando a etapa exigir `code-reviewer` (Nível 2 ou 3) e este pedir ajustes na Etapa $K$, **não crie um novo subagente** via `invoke_subagent`. Use `send_message` para o `conversationId` do `code-implementer` da Etapa $K$ atual e depois `send_message` para o `conversationId` do `code-reviewer` da Etapa $K$ atual, aproveitando o contexto em cache deles.
    - Assim que a Etapa $K$ for aprovada, encerre os subagentes ativos da Etapa $K$ com `manage_subagents(Action="kill")` e inicie a Etapa $K+1$ com contexto limpo.
 5. **Comandos Síncronos Unificados (`WaitMsBeforeAsync: 10000`)**:
    - Em todas as chamadas `run_command` (pre-flight Git, inspeção de diff, `git add + git commit` unificados e Gatekeeper de Build Global), defina sempre `WaitMsBeforeAsync: 10000` para evitar que comandos rápidos virem tarefas em background e consumam turnos extras de espera.
+
+### Desculpas Comuns para Pular Regras (Proibidas)
+| Desculpa Racionalizada | Por que é Proibida |
+| :--- | :--- |
+| *"São só 15 linhas, vou editar direto sem `code-implementer`"* | Polui o contexto do orquestrador e quebra o isolamento por etapa. |
+| *"Vou rodar build/lint dentro do `code-implementer` só por garantia"* | Duplica o trabalho do `code-reviewer` e do Gatekeeper final. |
+| *"Vou deixar para fazer um commit único no final do plano"* | Impede o rollback cirúrgico por etapa se uma etapa posterior falhar. |
 
 ---
 
@@ -59,9 +65,10 @@ Guarde o `conversationId` retornado para o implementador desta etapa.
    `git --no-pager diff -- <lista_de_arquivos>` (e verifique arquivos untracked se houver).
 2. **Avaliação Express Track (Nível 1 — $\le 30$ linhas alteradas e escopo interno)**:
    - Se o diff total tiver **$\le 30$ linhas** (adições + remoções) e **não** alterar contratos compartilhados, tipos exportados globais, schemas, rotas ou configs (`package.json`, `tsconfig.json`, `next.config`, `vite.config`):
+   - **Floor Guard (Bloqueio Automático)**: Verifique no diff se foram introduzidos: (1) supressões (`@ts-ignore`, `@ts-nocheck`, `eslint-disable`, `# type: ignore`, `# noqa`), (2) stubs ou `catch {}` / `except: pass` vazios, (3) testes enfraquecidos (`.skip`, `.todo`, `xit`, remoção de asserções), (4) segredos literais ou (5) afrouxamento de regras em `AGENTS.md`/`GEMINI.md`. Se qualquer um estiver presente sem justificativa no plano, **rejeite o Express Track** e peça correção imediata ao `code-implementer`.
    - Valide você mesmo no diff se os critérios de aceitação da Etapa $K$ foram cumpridos sem erros de sintaxe/tipagem.
    - Se estiver tudo correto: aprove imediatamente via **Express Track** e pule direto para o **Passo 2.4** (sem invocar o `code-reviewer`).
-   - Se identificar algum problema óbvio no micro-diff: envie a correção direto ao `code-implementer` via `send_message`.
+   - Se identificar algum problema no micro-diff: envie a correção direto ao `code-implementer` via `send_message`.
 3. **Revisão via `code-reviewer` (Nível 2 e Nível 3 — $> 30$ linhas ou mudança de contrato/config)**:
    Invoque `invoke_subagent`:
    - `TypeName`: `"code-reviewer"`

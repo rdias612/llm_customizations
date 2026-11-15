@@ -6,7 +6,7 @@ Repositório de customizações (instruções, agentes, skills e plugins) para d
 
 | Diretório | Harness | Estado |
 | --- | --- | --- |
-| [antigravity/README.MD](antigravity/README.MD) | Antigravity | Com conteúdo: plugins `squad` e `concept-prototyper` |
+| [antigravity/README.MD](antigravity/README.MD) | Antigravity | Com conteúdo: plugin `squad` |
 | [copilot/README.md](copilot/README.md) | GitHub Copilot | Sem customizações ainda |
 | [codex/README.md](codex/README.md) | Codex | Com conteúdo: plugin `agent-orchestrator` |
 | [zcode/README.md](zcode/README.md) | ZCode | Sem customizações ainda |

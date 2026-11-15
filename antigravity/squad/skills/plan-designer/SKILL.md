@@ -2,9 +2,9 @@
 name: plan-designer
 description: >-
   Use esta skill quando o usuário pedir para planejar, projetar ou estruturar
-  um plano técnico de desenvolvimento com checklist de etapas (em 'plans/' ou na raiz).
-  Analisa o código real, decompõe a demanda em etapas atômicas sequenciais que preservam
-  o build entre etapas e prepara o arquivo markdown para o plan-executor.
+  um plano técnico de desenvolvimento com checklist de etapas (em 'plans/' ou na raiz),
+  a partir de um pedido direto, de um arquivo em 'spec/' (gerado pelo 'sparring')
+  ou de requisitos colados no chat.
 ---
 
 # Plan Designer (Arquiteto e Criador de Planos)
@@ -13,7 +13,7 @@ Esta skill conduz a **Fase de Concepção e Planejamento Arquitetural**, gerando
 
 ## Princípios de Operação
 1. **Zero Alteração Direta em Código de Produção**: O arquiteto nunca edita código de produção diretamente; gera o arquivo markdown do plano (`plans/<slug>.md`) ou, em micro-tarefas elegíveis após confirmação do usuário, delega via *Fast-Track* para a dupla `code-implementer` + `code-reviewer`.
-2. **Pre-Flight com Mapeamento de Linhas Exatas (Anti-Alucinação e Zero Re-Busca)**: Antes de especificar qualquer etapa, use as ferramentas de busca e listagem para localizar os arquivos-alvo, leia os trechos relevantes para confirmar nomes reais de funções/tipos/rotas e anote o **intervalo de linhas exato (`caminho/arquivo.ext#Linicio-Lfim`)** de cada símbolo afetado para que o `code-implementer` abra o trecho direto sem precisar rodar buscas (`grep_search` / `find_by_name`).
+2. **Pre-Flight com Mapeamento de Linhas Exatas (Anti-Alucinação e Zero Re-Busca)**: Antes de especificar qualquer etapa, localize os arquivos-alvo, leia os trechos relevantes para confirmar nomes reais de funções/tipos/rotas e anote o **intervalo de linhas exato (`caminho/arquivo.ext#Linicio-Lfim`)** de cada símbolo afetado para que o `code-implementer` abra o trecho direto sem precisar rodar buscas extras.
 3. **Etapas Coesas e Invariante de Build (Meta: 3 a 6 Etapas por Plano)**: Agrupe alterações no mesmo arquivo ou no mesmo fluxo vertical (ex.: tipo + função + consumidor direto) em uma única etapa coesa, evitando pulverizar o plano em micro-etapas. Só divida em uma nova etapa quando a mudança ultrapassar ~300 linhas estimadas ou quando a etapa $N+1$ exigir um contrato base consolidado na etapa $N$, mantendo o projeto compilável ao final de cada etapa.
 4. **Verificação Adaptativa por Etapa (Guiada pelo `code-reviewer`)**: Indique em cada etapa o nível de verificação esperado conforme o tamanho e risco da mudança (`Nível 1: Inspeção estática de diff` para $\le 30$ linhas locais; `Nível 2: Lint/Teste focal nos arquivos da etapa` para $31\text{–}150$ linhas locais; `Nível 3: Check global de tipos/build` para $> 150$ linhas ou alteração de contratos compartilhados/configs), deixando a decisão final para o `code-reviewer` ao medir o `git diff` real e evitando builds globais lentos em toda etapa.
 5. **Aderência Estrita às Regras Locais**: Incorpore no plano as restrições do `AGENTS.md` (ou `GEMINI.md`) do repositório.
@@ -23,9 +23,13 @@ Esta skill conduz a **Fase de Concepção e Planejamento Arquitetural**, gerando
 ## Fluxo de Execução
 
 ### Passo 1: Inspeção Cirúrgica Focada e Triagem Adaptativa (Pre-Flight)
-1. Leia o `AGENTS.md` (se existir) e use busca nativa para identificar rapidamente os arquivos diretamente relacionados à demanda.
-2. Mapeie os símbolos exatos (componentes, funções, tipos, tabelas) e seus respectivos **intervalos de linhas (`#Linicio-Lfim`)** que serão criados ou modificados, lendo apenas as linhas necessárias de cada arquivo.
-3. **Triagem Adaptativa de Escopo (100% decidida no Pre-Flight)**:
+1. **Consumo de Spec (`spec/<funcionalidade_resumida>.md`)**: Se o pedido referenciar ou vier de uma spec em `spec/`, leia esse arquivo primeiro e adote seu **Desejo**, **Decisões Fechadas**, **Fora de Escopo** e **Critérios de Aceite** como fonte da verdade (sem repetir perguntas já respondidas na spec).
+2. Leia o `AGENTS.md` (se existir) e identifique rapidamente os arquivos diretamente relacionados à demanda.
+3. Mapeie os símbolos exatos (componentes, funções, tipos, tabelas) e seus respectivos **intervalos de linhas (`#Linicio-Lfim`)** que serão criados ou modificados, lendo apenas as linhas necessárias de cada arquivo.
+4. **Gate de Ambiguidade (Alinhamento Pré-Plano)**:
+   - Tudo o que for fato verificável no repositório (assinaturas, rotas, dependências, convenções) você investiga sozinho no Pre-Flight — nunca pergunte ao usuário o que o código já responde.
+   - Se não houver uma `spec/` prévia e, após inspecionar o código, restarem decisões reais de produto, escopo ou contrato em aberto, faça **1 a 3 perguntas objetivas** via `ask_question` (sempre com a primeira opção marcada como `(Recommended)` com seu palpite fundamentado) antes de gravar o plano.
+5. **Triagem Adaptativa de Escopo (100% decidida no Pre-Flight)**:
    - **Standard Track ($\ge 3$ arquivos afetados, novos módulos ou múltiplos passos interdependentes)**: Prossiga direto para o **Passo 2** e gere o arquivo formal `plans/<slug>.md` agrupado em **3 a 6 etapas coesas**.
    - **Fast-Track Elegível ($\le 2$ arquivos existentes, alteração localizada e sem novos módulos)**:
      - Se o usuário pediu apenas para *planejar*, consulte-o brevemente com `ask_question` oferecendo: **(Recomendado) Executar via Fast-Track agora** (sem gerar arquivo `plans/<slug>.md`, delegando direto para `code-implementer` + validação/revisão + commit atômico) ou **Gerar arquivo formal `plans/<slug>.md`**.
@@ -68,5 +72,16 @@ Esta skill conduz a **Fase de Concepção e Planejamento Arquitetural**, gerando
   - [Critério verificável 2]
 ```
 
-### Passo 3: Entrega no Chat
-Apresente um resumo curto com link clicável para o arquivo gerado e informe que, após revisar o plano, o usuário pode pedir sua execução via `plan-executor` (ou, opcionalmente, submetê-lo a um debate adversário via `plan-debater` para estressar falhas e contratos antes de implementar).
+### Passo 3: Entrega no Chat e Próximo Passo Interativo (`ask_question`)
+1. Apresente no chat um resumo enxuto com:
+   - Link clicável `[plans/<slug>.md](file:///<workspace_path>/plans/<slug>.md)`.
+   - Lista das etapas planejadas com os arquivos/símbolos e o Nível de verificação de cada uma.
+2. Em seguida, chame obrigatoriamente `ask_question` para o usuário escolher o próximo passo (colocando sempre a opção recomendada em primeiro lugar com o prefixo `(Recommended)`):
+   - **Se o plano for complexo ou de maior risco** ($\ge 4$ etapas, alguma etapa Nível 3, mudança de schema/migration, contrato compartilhado ou múltiplos módulos): coloque `"(Recommended) Submeter ao debate Red Team vs. Blue Team antes de executar (plan-debater)"` como 1ª opção.
+   - **Se o plano for direto e contido** (2–3 etapas Nível 1/2 e escopo fechado): coloque `"(Recommended) Executar o plano agora (plan-executor)"` como 1ª opção.
+   - Opções a oferecer:
+     - `"Submeter ao debate Red Team vs. Blue Team antes de executar (plan-debater)"`
+     - `"Executar o plano agora (plan-executor)"`
+     - `"Ajustar etapas ou escopo deste plano"`
+     - `"Apenas manter o plano salvo em plans/ por enquanto"`
+3. Aja imediatamente conforme a resposta do usuário (inicie o fluxo da skill `plan-debater`, inicie o fluxo da skill `plan-executor`, aplique os ajustes solicitados com `edit_file` ou encerre mantendo o arquivo salvo).

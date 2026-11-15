@@ -1,18 +1,18 @@
 ---
 name: concept-trio
 description: >-
-  Use esta skill quando o usuário quiser gerar 3 ideias, conceitos, mockups ou propostas
-  alternativas que NÃO sejam alteração direta do código do projeto (ex.: 3 mockups HTML de
-  frontend para visualizar uma nova tela, 3 formatos diferentes de documentação, ou 3 estruturas
-  de apresentações/slides). Dispara 3 subagentes em paralelo para persistir os artefatos no
-  diretório solicitado e resume o comparativo executivo diretamente no chat com links clicáveis.
+  Use esta skill quando o usuário quiser prototipar 3 ideias, conceitos visuais, mockups HTML
+  de frontend, apresentações/slides ou propostas conceituais alternativas sem alterar o código
+  de produção (diferente de 'sparring'/'divergent-generator', que decide caminhos técnicos de
+  implementação). Dispara 3 subagentes em paralelo para persistir os artefatos no diretório
+  solicitado e resume o comparativo executivo diretamente no chat com links clicáveis.
 ---
 
 # Triplo Prototipador Conceitual (`concept-trio`)
 
-Esta skill coordena **3 subagentes concorrentes** para idealizar, prototipar e documentar 3 soluções conceituais alternativas para validação humana prévia. O objetivo **não é alterar código de produção do projeto**, mas sim materializar ideias para que o usuário decida com segurança qual caminho seguir.
+Esta skill coordena **3 subagentes concorrentes** para idealizar, prototipar e materializar 3 soluções conceituais ou visuais alternativas para validação humana prévia. O objetivo **não é alterar código de produção do projeto** nem decidir implementação de backend/código (papel do `sparring` com `divergent-generator`), mas sim criar protótipos visuais e conceituais para o usuário avaliar antes de avançar.
 
-A skill realiza **roteamento inteligente de subagentes especializados** para garantir a máxima qualidade em cada use case, além de dispor de um agente genérico para qualquer outra demanda conceitual.
+A skill realiza **roteamento inteligente de subagentes especializados** para garantir a máxima qualidade em cada use case, além de dispor de um agente generalista para conceitos exploratórios fora dos casos visuais/documentais padrão.
 
 ---
 
@@ -22,8 +22,8 @@ A skill realiza **roteamento inteligente de subagentes especializados** para gar
 | :--- | :--- | :--- | :--- |
 | **Frontend / Telas de UI** | `ui-prototyper` (3x) | `.html` autocontido | Tailwind CDN, dados realistas, micro-interações em JS vanilla |
 | **Apresentações / Decks / PPTs** | `slide-designer` (3x) | `.html` interativo ou `.md` | Decks navegáveis por setas `←` `→`, narrativa, speaker notes |
-| **Documentações / Guias** | `doc-prototyper` (3x) | `.md` estruturado | Tutorials, referências formais, cookbooks e diagramas Mermaid |
-| **Outros Conceitos / Genérico** | `concept-generator` (3x) | `.md`, `.json`, `.yaml`, etc. | Modelagem de dados, schemas de API, fluxos de esteira, etc. |
+| **Propostas de Documentação** | `doc-prototyper` (3x) | `.md` estruturado | Tutorials, referências formais, cookbooks e diagramas Mermaid |
+| **Outros Conceitos / Genérico** | `concept-generator` (3x) | `.md`, `.json`, `.yaml`, etc. | Jornadas, fluxos conceituais, payloads, templates, PRDs |
 
 *(Nota: Caso algum subagente específico não esteja disponível no ambiente atual, utilize `TypeName: "self"` com os papéis descritos abaixo).*
 
@@ -35,7 +35,7 @@ A skill realiza **roteamento inteligente de subagentes especializados** para gar
    - Cada subagente produz um arquivo de artefato completo e autossuficiente diretamente na pasta designada.
    - O projeto de produção existente permanece 100% intocado.
 2. **Persistência Direta dos Artefatos**:
-   - Os subagentes escrevem seus artefatos diretamente na pasta indicada pelo usuário (ou padrão).
+   - Os subagentes escrevem seus artefatos diretamente na pasta indicada pelo usuário (ou padrão) usando `write_file`.
    - Cada subagente retorna ao orquestrador apenas uma notificação concisa (5 a 8 linhas) com trade-offs e o link do arquivo gerado.
 3. **Consolidação Exclusiva no Chat**:
    - O agente principal **não cria nenhum arquivo extra de consolidação em disco**.
@@ -53,15 +53,15 @@ A skill realiza **roteamento inteligente de subagentes especializados** para gar
 1. **Classifique a Demanda**:
    - **Frontend / Telas (`.html`)**: Selecione o subagente `ui-prototyper`.
    - **Slides / Apresentações (`.html` ou `.md`)**: Selecione o subagente `slide-designer`.
-   - **Documentações / Manuais (`.md`)**: Selecione o subagente `doc-prototyper`.
-   - **Outros Protótipos Conceituais (Dados, Schemas, Fluxos)**: Selecione o subagente `concept-generator`.
+   - **Propostas de Documentação (`.md`)**: Selecione o subagente `doc-prototyper` *(para sincronizar docs reais com o código, use `update-docs`)*.
+   - **Outros Protótipos Conceituais (Fluxos, Jornadas, Templates, PRDs)**: Selecione o subagente `concept-generator` *(para comparar abordagens de implementação em código/backend, use `sparring` com `divergent-generator`)*.
 
 2. **Defina o Diretório de Destino (`<target_dir>`)**:
    - Se o usuário especificou um caminho (ex.: `mockups/nova-tela/`, `docs/propostas/`, `decks/`), use exatamente esse diretório.
    - Se não especificou, adote um diretório padrão:
      - Frontend: `mockups/<nome-da-tela>/`
      - Slides: `decks/<tema>/`
-     - Documentação: `docs/propostas/<tema>/`
+     - Propostas de Documentação: `docs/propostas/<tema>/`
      - Genérico: `concepts/<tema>/`
    - Garanta que o diretório exista antes de acionar os subagentes.
 
@@ -95,7 +95,7 @@ Em uma única rodada de ferramentas, invoque simultaneamente os 3 subagentes sel
 - `Workspace`: `"inherit"`
 - `Prompt`:
   > "Você é o especialista responsável pela **Opção 1** para o conceito: `<demanda>`.
-  > Escreva a proposta completa e autossuficiente diretamente no arquivo: `<caminho_opcao_1>`.
+  > Escreva a proposta completa e autossuficiente diretamente no arquivo: `<caminho_opcao_1>` usando `write_file`.
   > Não envie o código/conteúdo inteiro no chat. Retorne APENAS um resumo de 5 a 8 linhas contendo:
   > - Link clicável: [Opção 1: Nome](file:///<caminho_opcao_1>)
   > - Filosofia de design e proposta central
@@ -108,7 +108,7 @@ Em uma única rodada de ferramentas, invoque simultaneamente os 3 subagentes sel
 - `Workspace`: `"inherit"`
 - `Prompt`:
   > "Você é o especialista responsável pela **Opção 2** para o conceito: `<demanda>`.
-  > Escreva a proposta completa e autossuficiente diretamente no arquivo: `<caminho_opcao_2>`.
+  > Escreva a proposta completa e autossuficiente diretamente no arquivo: `<caminho_opcao_2>` usando `write_file`.
   > Não envie o código/conteúdo inteiro no chat. Retorne APENAS um resumo de 5 a 8 linhas contendo:
   > - Link clicável: [Opção 2: Nome](file:///<caminho_opcao_2>)
   > - Filosofia de design e proposta central
@@ -121,7 +121,7 @@ Em uma única rodada de ferramentas, invoque simultaneamente os 3 subagentes sel
 - `Workspace`: `"inherit"`
 - `Prompt`:
   > "Você é o especialista responsável pela **Opção 3** para o conceito: `<demanda>`.
-  > Escreva a proposta completa e autossuficiente diretamente no arquivo: `<caminho_opcao_3>`.
+  > Escreva a proposta completa e autossuficiente diretamente no arquivo: `<caminho_opcao_3>` usando `write_file`.
   > Não envie o código/conteúdo inteiro no chat. Retorne APENAS um resumo de 5 a 8 linhas contendo:
   > - Link clicável: [Opção 3: Nome](file:///<caminho_opcao_3>)
   > - Filosofia de design e proposta central
@@ -150,4 +150,4 @@ Formate o resultado **exclusivamente na resposta do chat**, sem gerar arquivos d
    - Exiba a tabela comparando Abordagem, Densidade/Profundidade, Pontos Fortes, Trade-offs e Público Recomendado.
 
 3. **Chamada para Ação**:
-   - Convide o usuário a abrir os arquivos e indicar qual caminho prefere seguir antes de avançar para a fase definitiva.
+   - Convide o usuário a abrir os arquivos e indicar qual caminho prefere seguir antes de avançar para a fase definitiva (ex.: transformar a escolha em `spec/` com `sparring` ou em plano com `plan-designer`).

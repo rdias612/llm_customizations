@@ -4,7 +4,36 @@ Customizações para o Antigravity, organizadas em plugins. Cada plugin tem mani
 
 | Plugin | Versão | Descrição | Documentação |
 | --- | --- | --- | --- |
-| squad | 1.13.0 | Suíte enxuta de subagentes para design e execução de planos, debate adversário, ideação, auditoria de code slop, geração divergente e documentação técnica. | [squad/README.md](squad/README.md) |
-| concept-prototyper | 1.1.0 | Prototipagem conceitual com subagentes para mockups HTML, slides, documentação e conceitos genéricos, sem alterar o código de produção. | [concept-prototyper/README.md](concept-prototyper/README.md) |
+| squad | 1.23.0 | Suíte enxuta de subagentes para refinamento de ideias e exploração técnica (sparring), prototipagem visual/conceitual em trio (concept-trio), design e execução de planos, debate adversário, ideação, auditoria de code slop tático, auditoria estrutural de duplicação/design (audit-system-design) e documentação técnica. | [squad/README.md](squad/README.md) |
 
 Estrutura comum de cada plugin: `plugin.json`, `README.md`, `rules/AGENTS.md`, `agents/`, `skills/` e `assets/`.
+
+## Instalação e Sincronização entre PCs
+
+O Antigravity descobre plugins globais em `~/.gemini/config/plugins/<nome>/` ou por registro em `~/.gemini/config/plugins.json`. Escolha uma das opções abaixo ao configurar um novo PC:
+
+### Opção 1: Registro via `plugins.json` (Recomendado — sincroniza via `git pull`)
+Adicione a pasta `antigravity` deste repositório em `~/.gemini/config/plugins.json` (o Antigravity escaneia 1 nível abaixo de cada `path`):
+
+```json
+{
+  "entries": [
+    { "path": "~/caminho/para/llm_customizations/antigravity" }
+  ]
+}
+```
+
+### Opção 2: Link simbólico ou cópia em `~/.gemini/config/plugins/`
+- **Windows (PowerShell)**:
+  ```powershell
+  New-Item -ItemType Directory -Force "$HOME\.gemini\config\plugins" | Out-Null
+  # Junction (não requer privilégio de administrador; atualiza automaticamente com git pull):
+  New-Item -ItemType Junction -Path "$HOME\.gemini\config\plugins\squad" -Target (Resolve-Path ".\antigravity\squad")
+  # Ou cópia direta:
+  Copy-Item -Recurse -Force ".\antigravity\squad" "$HOME\.gemini\config\plugins\squad"
+  ```
+- **Linux / macOS**:
+  ```bash
+  mkdir -p ~/.gemini/config/plugins
+  ln -sfn "$(pwd)/antigravity/squad" ~/.gemini/config/plugins/squad
+  ```
