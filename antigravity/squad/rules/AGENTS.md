@@ -13,6 +13,6 @@ Ative e leia o `SKILL.md` correspondente (inclusive quando o usuário colar o pl
 - **Sincronizar ou auditar documentação (`update-docs`)**: Pipeline `project-explorer` $\rightarrow$ `doc-writer` $\rightarrow$ `doc-reviewer` via `doc_review/`.
 
 ## Invariantes Globais
-1. **Precedência Local**: As regras do repositório (`AGENTS.md` / `GEMINI.md`) têm prioridade sobre qualquer convenção geral.
-2. **Isolamento do Orquestrador**: Durante a execução de um plano (`plan-executor`), o orquestrador edita apenas o arquivo de plano e conduz commits; toda edição de código passa pelo `code-implementer`.
+1. **Precedência Local**: Regras técnicas, de arquitetura, segurança e validação do repositório (`AGENTS.md` / `GEMINI.md`) têm prioridade sobre qualquer convenção geral. Pré-checks que exijam MCPs ou leitura de guias locais devem ser feitos pelo orquestrador e repassados no prompt do subagente.
+2. **Isolamento do Orquestrador**: Durante a execução de um plano (`plan-executor`), o orquestrador edita apenas o arquivo de plano e conduz commits; toda edição de código passa por `invoke_subagent(TypeName="code-implementer")`. Cláusulas de fallback por ausência de perfis de outros harnesses (ex.: `react-frontend-engineer`) ou restrições a "subagentes de frontend" não dispensam o `code-implementer`.
 3. **Limpeza de Subagentes**: Encerre os subagentes (`manage_subagents` com `kill`) ao concluir cada etapa ou fase.

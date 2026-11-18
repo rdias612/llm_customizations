@@ -8,26 +8,34 @@ description: >-
 
 # Plan Executor (Orquestrador de Execução Sequencial)
 
-Esta skill consome um arquivo de plano (`.md`) e coordena os subagentes `code-implementer` e `code-reviewer` (já registrados pelo plugin) até concluir todas as etapas pendentes.
+Esta skill consome um arquivo de plano (`.md`) — ou um plano colado diretamente no chat — e coordena os subagentes `code-implementer` e `code-reviewer` (já registrados pelo plugin) até concluir todas as etapas pendentes.
+
+## Regra de Isolamento de Ferramentas (Obrigatória)
+1. **Orquestrador Não Edita Código de Produção**: Você tem permissão para chamar `edit_file` / `write_file` **exclusivamente** no arquivo de plano (para atualizar status e checkboxes `- [x]`). É **proibido** usar `edit_file` ou `write_file` em código de produção, migrations, scripts, testes ou configurações. Toda implementação e ajuste de código **precisa** ser feita via `invoke_subagent(TypeName="code-implementer")` (ou `send_message` para o `code-implementer` ativo da etapa).
+2. **Precedência Local vs. Roteamento de Subagentes**:
+   - A precedência do `AGENTS.md` / `GEMINI.md` do repositório aplica-se a **regras técnicas, arquitetura, segurança, SQL, padrões de código e comandos de validação**.
+   - Cláusulas de roteamento legadas em um `AGENTS.md` local (ex.: *"use o perfil X; caso contrário execute no agente principal"* quando `X` não existe no `squad`, ou *"não delegar para subagentes de frontend"*) **não** dispensam o `code-implementer`, que é o executor genérico de código do plugin. Só dispense o `code-implementer` se o `AGENTS.md` local proibir **explicitamente** o uso do `code-implementer` pelo nome (ou se o usuário pedir diretamente no chat).
+   - **Pré-requisitos com MCP ou Guias Locais**: Como o `code-implementer` roda com `inheritMcp: false` e `inheritCustomizations: false`, se o `AGENTS.md` exigir consultas a MCPs (ex.: `supabase_mcp` para conferir schema/migrations remotas) ou leitura de guias antes de editar, **você (orquestrador)** executa essas leituras/consultas somente leitura antes do **Passo 2.1** e injeta os fatos verificados (ex.: próximo número de migration, assinaturas, restrições) no `Prompt` do `code-implementer`.
 
 ## Princípios de Eficiência de Contexto e Velocidade
-1. **Orquestrador Não Edita Código de Produção**: Você edita exclusivamente os checkboxes (`- [x]`), o status do arquivo de plano e comita as alterações aprovadas no Git.
-2. **Passagem Híbrida de Contexto (Inline $\le 50$ Linhas vs. Referência)**:
-   - Se a soma da **Seção 1 (Visão Geral/Restrições)** + **Especificação da Etapa $K$** tiver **$\le 50$ linhas**, injete esse conteúdo diretamente no `Prompt` do subagente (`code-implementer` e `code-reviewer`), poupando o subagente de gastar turnos abrindo o arquivo do plano.
-   - Se ultrapassar 50 linhas, passe apenas o caminho do arquivo de plano e o número/nome da Etapa $K$ por referência.
-3. **Express Track para Etapas Nível 1 com Floor Guard (Bypass Seguro do `code-reviewer`)**:
+1. **Passagem Híbrida de Contexto (Inline $\le 50$ Linhas vs. Referência)**:
+   - Se a soma da **Seção 1 (Visão Geral/Restrições)** + **Especificação da Etapa $K$** (mais eventuais fatos de MCP/guias coletados para a etapa) tiver **$\le 50$ linhas**, injete esse conteúdo diretamente no `Prompt` do subagente (`code-implementer` e `code-reviewer`), poupando o subagente de gastar turnos abrindo o arquivo do plano.
+   - Se ultrapassar 50 linhas, passe apenas o caminho do arquivo de plano e o número/nome da Etapa $K$ por referência (anexando no prompt eventuais fatos extras de MCP coletados no pre-flight).
+2. **Express Track para Etapas Nível 1 com Floor Guard (Bypass Seguro apenas do `code-reviewer`)**:
    - Após o `code-implementer` concluir a Etapa $K$, inspecione o diff dos arquivos da etapa com `git --no-pager diff -- <lista_de_arquivos>`.
-   - Se o diff total tiver **$\le 30$ linhas alteradas** (adições + remoções), sem novos arquivos complexos, **sem** tocar em contratos globais ou arquivos de configuração (`package.json`, `tsconfig.json`, `next.config`, `vite.config`, schemas de banco ou assinaturas exportadas consumidas externamente) e passar no **Floor Guard**, **você mesmo (orquestrador)** confere os critérios de aceitação da Etapa $K$ diretamente nesse diff curto e aprova a etapa via **Express Track**, **sem invocar o `code-reviewer`**.
-4. **Isolamento Estrito por Etapa e Reutilização no Loop (`send_message`)**:
+   - Se o diff total tiver **$\le 30$ linhas alteradas** (adições + remoções), sem novos arquivos complexos, **sem** tocar em contratos globais ou arquivos de configuração (`package.json`, `tsconfig.json`, `next.config`, `vite.config`, schemas de banco ou assinaturas exportadas consumidas externamente) e passar no **Floor Guard**, **você mesmo (orquestrador)** confere os critérios de aceitação da Etapa $K$ diretamente nesse diff curto e aprova a etapa via **Express Track**, **sem invocar o `code-reviewer`** (o `Express Track` dispensa apenas o revisor, **nunca** o `code-implementer`).
+3. **Isolamento Estrito por Etapa e Reutilização no Loop (`send_message`)**:
    - Quando a etapa exigir `code-reviewer` (Nível 2 ou 3) e este pedir ajustes na Etapa $K$, **não crie um novo subagente** via `invoke_subagent`. Use `send_message` para o `conversationId` do `code-implementer` da Etapa $K$ atual e depois `send_message` para o `conversationId` do `code-reviewer` da Etapa $K$ atual, aproveitando o contexto em cache deles.
    - Assim que a Etapa $K$ for aprovada, encerre os subagentes ativos da Etapa $K$ com `manage_subagents(Action="kill")` e inicie a Etapa $K+1$ com contexto limpo.
-5. **Comandos Síncronos Unificados (`WaitMsBeforeAsync: 10000`)**:
+4. **Comandos Síncronos Unificados (`WaitMsBeforeAsync: 10000`)**:
    - Em todas as chamadas `run_command` (pre-flight Git, inspeção de diff, `git add + git commit` unificados e Gatekeeper de Build Global), defina sempre `WaitMsBeforeAsync: 10000` para evitar que comandos rápidos virem tarefas em background e consumam turnos extras de espera.
 
 ### Desculpas Comuns para Pular Regras (Proibidas)
 | Desculpa Racionalizada | Por que é Proibida |
 | :--- | :--- |
 | *"São só 15 linhas, vou editar direto sem `code-implementer`"* | Polui o contexto do orquestrador e quebra o isolamento por etapa. |
+| *"O `AGENTS.md` local cita outro perfil ausente ou diz 'execute no agente principal' por fallback"* | `code-implementer` é o executor genérico do `squad`; colete fatos/MCP e regras locais no orquestrador e delegue a edição a ele. |
+| *"Já li os arquivos-alvo ou o plano veio colado no chat, posso editar direto"* | Mesmo sem arquivo de plano em disco, toda edição de código pertence ao `code-implementer`. |
 | *"Vou rodar build/lint dentro do `code-implementer` só por garantia"* | Duplica o trabalho do `code-reviewer` e do Gatekeeper final. |
 | *"Vou deixar para fazer um commit único no final do plano"* | Impede o rollback cirúrgico por etapa se uma etapa posterior falhar. |
 
@@ -36,10 +44,12 @@ Esta skill consome um arquivo de plano (`.md`) e coordena os subagentes `code-im
 ## Fluxo de Execução
 
 ### Passo 1: Leitura do Plano e Pre-flight Unificado
-1. Leia o arquivo do plano e localize na seção de checklist a primeira etapa pendente (`- [ ] Etapa K`).
+1. Leia o arquivo do plano (ou as etapas coladas no chat) e localize a primeira etapa pendente (`- [ ] Etapa K`).
 2. Se todas estiverem marcadas com `[x]`, avise que o plano já foi concluído.
-3. Caso o cabeçalho ainda esteja como `- **Status**: [ ] Planejado`, atualize-o para `- **Status**: [ ] Em Execução`.
-4. **Git Pre-Flight Check (Comando Único)**:
+3. Caso exista arquivo de plano e o cabeçalho ainda esteja como `- **Status**: [ ] Planejado`, atualize-o para `- **Status**: [ ] Em Execução` (se o plano foi colado apenas no chat, prossiga sem arquivo de controle mantendo a delegação obrigatória abaixo).
+4. **Pré-checks Locais / MCP (quando exigido pelo `AGENTS.md`)**:
+   - Se o `AGENTS.md` local exigir consulta prévia somente leitura via MCP (ex.: `supabase_mcp` para verificar schema/migrations remotas) ou leitura de guias antes da etapa, execute essas consultas agora no orquestrador para anexar os fatos verificados ao prompt do `code-implementer`.
+5. **Git Pre-Flight Check (Comando Único)**:
    - Execute em uma única chamada `run_command` (`WaitMsBeforeAsync: 10000`):
      `git rev-parse --is-inside-work-tree ; git config user.name ; git config user.email`
    - Se for repositório Git e `user.name`/`user.email` estiverem vazios, adicione argumentos transientes (`-c user.name="Squad" -c user.email="squad@agent.local"`) nos comandos de commit subsequentes.
@@ -48,17 +58,17 @@ Esta skill consome um arquivo de plano (`.md`) e coordena os subagentes `code-im
 ### Passo 2: Execução Sequencial da Etapa $K$
 
 #### 2.1. Implementação (`code-implementer`)
-Invoque `invoke_subagent`:
+**Não chame `edit_file` nem `write_file` em arquivos do código/projeto.** Invoque `invoke_subagent`:
 - `TypeName`: `"code-implementer"`
 - `Role`: `"Implementer - Etapa K"`
 - `Workspace`: `"inherit"`
 - `Prompt`:
-  - **Se Seção 1 + Etapa $K$ $\le 50$ linhas (Modo Inline)**:
-    > "Implemente a **Etapa K: [Nome]** abaixo respeitando estritamente as restrições listadas e o `AGENTS.md` do projeto. Use diretamente os intervalos de linhas (`#Linicio-Lfim`) indicados para ler os arquivos-alvo sem buscas desnecessárias. Não execute comandos de build, lint ou testes ao concluir. Retorne apenas a lista exata de arquivos criados/modificados e um resumo objetivo (1-3 frases) do que foi implementado.\n\n[Colar Seção 1 + Etapa K aqui]"
-  - **Se Seção 1 + Etapa $K$ $> 50$ linhas (Modo Referência)**:
-    > "Implemente a **Etapa K: [Nome]** especificada no arquivo `<caminho_do_plano>`. Leia apenas a seção 1 e a Etapa K no plano, use diretamente os intervalos de linhas (`#Linicio-Lfim`) indicados nos arquivos-alvo e respeite estritamente o `AGENTS.md` do projeto. Não execute comandos de build, lint ou testes ao concluir. Retorne apenas a lista exata de arquivos criados/modificados e um resumo objetivo (1-3 frases) do que foi implementado."
+  - **Se Seção 1 + Etapa $K$ + fatos de MCP $\le 50$ linhas (Modo Inline)**:
+    > "Implemente a **Etapa K: [Nome]** abaixo respeitando estritamente as restrições listadas e o `AGENTS.md` do projeto. Use diretamente os intervalos de linhas (`#Linicio-Lfim`) indicados para ler os arquivos-alvo sem buscas desnecessárias. Não execute comandos de build, lint ou testes ao concluir. Retorne apenas a lista exata de arquivos criados/modificados e um resumo objetivo (1-3 frases) do que foi implementado.\n\n[Colar Seção 1 + Etapa K + eventuais fatos de MCP/guias aqui]"
+  - **Se ultrapassar 50 linhas (Modo Referência)**:
+    > "Implemente a **Etapa K: [Nome]** especificada no arquivo `<caminho_do_plano>`. Leia apenas a seção 1 e a Etapa K no plano, use diretamente os intervalos de linhas (`#Linicio-Lfim`) indicados nos arquivos-alvo e respeite estritamente o `AGENTS.md` do projeto. Não execute comandos de build, lint ou testes ao concluir. Retorne apenas a lista exata de arquivos criados/modificados e um resumo objetivo (1-3 frases) do que foi implementado.\n\n[Se houver fatos verificados de MCP/guias, cole aqui]"
 
-Guarde o `conversationId` retornado para o implementador desta etapa.
+Guarde o `conversationId` retornado para o implementador desta etapa e **encerre o turno imediatamente** (não chame outras ferramentas nem avance para o Passo 2.2) até receber a notificação de conclusão do `code-implementer`.
 
 #### 2.2. Triagem Express Track (Nível 1) vs. Revisão Completa (`code-reviewer`)
 1. Assim que o `code-implementer` responder, execute via `run_command` (`WaitMsBeforeAsync: 10000`):
@@ -77,7 +87,7 @@ Guarde o `conversationId` retornado para o implementador desta etapa.
    - `Prompt` (inclua os critérios da Etapa $K$ e restrições inline se $\le 50$ linhas, ou aponte para `<caminho_do_plano>` se $> 50$ linhas):
      > "Revise a implementação da **Etapa K: [Nome]** (`<caminho_do_plano>`). Arquivos tocados pelo implementador: `<lista_de_arquivos>`. Inspecione o diff apenas desses arquivos (`git --no-pager diff -- <lista_de_arquivos>` com `WaitMsBeforeAsync: 10000` e leitura direta para arquivos novos untracked), aplique sua Matriz de Decisão Adaptativa (Nível 2: $31\text{–}150$ linhas locais = lint/check apenas nos arquivos da etapa; Nível 3: $> 150$ linhas ou mudança de contrato global = typecheck/build do projeto), valide os critérios de aceitação da Etapa K e as regras do `AGENTS.md`, e emita `[VEREDITO: APROVADO]` ou `[VEREDITO: NECESSITA AJUSTES]`."
 
-   Guarde o `conversationId` do revisor desta etapa.
+   Guarde o `conversationId` do revisor desta etapa e encerre o turno até receber o veredito.
 
 #### 2.3. Ciclo de Ajustes, Rollback Cirúrgico e Re-anchoring Assistido (Se `NECESSITA AJUSTES`)
 1. Envie a lista de correções ao implementador da Etapa $K$ usando `send_message(Recipient=<implementer_conv_id>, Message="Aplique os ajustes solicitados pelo revisor sem executar comandos de build/lint e retorne os arquivos atualizados: ...")`.
@@ -88,7 +98,7 @@ Guarde o `conversationId` retornado para o implementador desta etapa.
 
 #### 2.4. Persistência do Avanço, Commit Atômico Unificado e Limpeza da Sessão
 Assim que a Etapa $K$ for aprovada (via Express Track ou `[VEREDITO: APROVADO]` do revisor):
-1. Atualize o arquivo do plano para marcar `- [x] Etapa K: [Nome]` (e, se esta for a última etapa do plano, atualize também o cabeçalho para `- **Status**: [x] Concluído`).
+1. Caso exista arquivo de plano em disco, atualize-o para marcar `- [x] Etapa K: [Nome]` (e, se esta for a última etapa do plano, atualize também o cabeçalho para `- **Status**: [x] Concluído`).
 2. **Git Step Committer Unificado (`git add + git commit` em 1 chamada)**:
    - Se em repositório Git, execute em **uma única chamada** `run_command` com `WaitMsBeforeAsync: 10000` (usando barras `/` e aspas duplas nos caminhos):
      `git add -- "<arquivo1>" "<arquivo2>" "<caminho_do_plano>" ; git commit --no-verify --no-gpg-sign -m "feat(<slug>): [Etapa K] <Nome da Etapa>" -m "<descricao_breve_e_resumida_do_que_foi_feito>"`

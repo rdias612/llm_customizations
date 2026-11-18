@@ -33,7 +33,7 @@ Esta skill conduz a **Fase de Concepção e Planejamento Arquitetural**, gerando
    - **Standard Track ($\ge 3$ arquivos afetados, novos módulos ou múltiplos passos interdependentes)**: Prossiga direto para o **Passo 2** e gere o arquivo formal `plans/<slug>.md` agrupado em **3 a 6 etapas coesas**.
    - **Fast-Track Elegível ($\le 2$ arquivos existentes, alteração localizada e sem novos módulos)**:
      - Se o usuário pediu apenas para *planejar*, consulte-o brevemente com `ask_question` oferecendo: **(Recomendado) Executar via Fast-Track agora** (sem gerar arquivo `plans/<slug>.md`, delegando direto para `code-implementer` + validação/revisão + commit atômico) ou **Gerar arquivo formal `plans/<slug>.md`**.
-     - Se o usuário escolher o Fast-Track (ou se já tiver pedido implementação direta no prompt), acione o `code-implementer` em etapa única, valide a alteração (via Express Track se $\le 30$ linhas locais ou `code-reviewer`), execute o commit semântico atômico em comando único (`git add -- <arquivos> ; git commit --no-verify --no-gpg-sign -m "feat(<slug>): <titulo>" -m "<resumo>"` com `WaitMsBeforeAsync: 10000`), encerre os subagentes com `kill` e apresente o resumo final.
+     - Se o usuário escolher o Fast-Track (ou se já tiver pedido implementação direta no prompt), invoque `invoke_subagent` com `TypeName: "code-implementer"` em etapa única (não edite código diretamente no agente principal), valide a alteração (via Express Track se $\le 30$ linhas locais ou `code-reviewer`), execute o commit semântico atômico em comando único (`git add -- <arquivos> ; git commit --no-verify --no-gpg-sign -m "feat(<slug>): <titulo>" -m "<resumo>"` com `WaitMsBeforeAsync: 10000`), encerre os subagentes com `kill` e apresente o resumo final.
 
 ### Passo 2: Geração do Arquivo de Plano
 1. **Caminho de Destino**:
@@ -49,7 +49,7 @@ Esta skill conduz a **Fase de Concepção e Planejamento Arquitetural**, gerando
 
 ## 1. Visão Geral e Regras Locais Aplicáveis
 - **Objetivo**: [Resumo direto da solução]
-- **Restrições do Projeto (`AGENTS.md`)**: [Regras críticas que o implementador e o revisor devem obedecer]
+- **Restrições do Projeto (`AGENTS.md`)**: [Regras técnicas, SQL, segurança e validação que o implementador e o revisor devem obedecer — não copie cláusulas legadas de roteamento para o agente principal]
 - **Comando de Build Global**: `[ex: npm run build / tsc --noEmit / cargo check]`
 
 ## 2. Checklist de Execução de Etapas
@@ -84,4 +84,4 @@ Esta skill conduz a **Fase de Concepção e Planejamento Arquitetural**, gerando
      - `"Executar o plano agora (plan-executor)"`
      - `"Ajustar etapas ou escopo deste plano"`
      - `"Apenas manter o plano salvo em plans/ por enquanto"`
-3. Aja imediatamente conforme a resposta do usuário (inicie o fluxo da skill `plan-debater`, inicie o fluxo da skill `plan-executor`, aplique os ajustes solicitados com `edit_file` ou encerre mantendo o arquivo salvo).
+3. Aja imediatamente conforme a resposta do usuário (leia o `SKILL.md` correspondente e inicie o fluxo da skill `plan-debater` ou `plan-executor`, aplique os ajustes solicitados com `edit_file` ou encerre mantendo o arquivo salvo).

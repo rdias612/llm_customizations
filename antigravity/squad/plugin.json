@@ -2,7 +2,7 @@
   "name": "squad",
   "displayName": "Squad",
   "description": "Suíte enxuta e de alta performance para orquestração de subagentes: refinamento de ideias e exploração de opções técnicas em spec/ (sparring), prototipagem visual e conceitual em trio (concept-trio), design de planos (plan-designer), debate adversário (plan-debater), execução sequencial isolada por etapa com code review e commit atômico (plan-executor), ideação paralela em ideation/ (idea-orchestrator), auditoria e limpeza de code slop tático (find-code-slop), auditoria read-only de duplicação e design estrutural (audit-system-design) e sincronização de documentação em doc_review/ (update-docs).",
-  "version": "1.23.0",
+  "version": "1.23.1",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
     "Vamos refinar uma ideia de funcionalidade ou tela nova usando sparring",
