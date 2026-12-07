@@ -1,0 +1,109 @@
+---
+name: guided-refactor
+description: >-
+  Use esta skill quando o usuário solicitar planejar, estruturar ou conduzir
+  refatorações de médio e grande porte, modernização de código legado ou desacoplamento
+  arquitetural com garantia estrita de preservação de contratos públicos, invariante de
+  compilação entre etapas e prevenção absoluta de quebras de regressão (Blast Radius Zero).
+---
+
+# Guided Refactor (Refatoração Guiada por Mapeamento de Contratos)
+
+Esta skill conduz a **Refatoração Cirúrgica e Segura de Código**, garantindo que modificações estruturais, modernizações e desacoplamentos preservem integralmente o comportamento observável, as interfaces públicas e os contratos de APIs/tipos existentes antes de qualquer alteração de código.
+
+```mermaid
+flowchart TD
+    A["Demanda de Refatoração / Modernização"] --> B["Passo 1: Mapeamento de Superfície & Contratos"]
+    B -->|"grep_search & view_file para assinaturas e consumidores"| C["Passo 2: Baseline de Testes de Regressão"]
+    C -->|"Execução da suíte atual; garantir estado verde"| D["Passo 3: Elaboração do Plano via plans/templates/refactor.md"]
+    D -->|"Divisão em etapas atômicas com verificação estrita"| E["plans/<slug>.md gerado em disco"]
+    E --> F["Passo 4: Handoff para plan-executor & Monitoramento"]
+    F -->|"code-implementer + code-reviewer por etapa"| G["Refatoração Concluída com Blast Radius Zero"]
+```
+
+---
+
+## Princípios de Operação
+
+1. **Preservação Inegociável de Contratos Públicos**:
+   - Assinaturas de métodos e funções exportadas, estruturas de payload, tipos públicos, códigos de erro e rotas HTTP não podem sofrer quebras não intencionais.
+   - Qualquer modificação de contrato público deve ser tratada como breaking change explícita e requer aprovação prévia do usuário.
+2. **Blast Radius Zero (Raio de Impacto Controlado)**:
+   - Mudanças estruturais internas devem permanecer isoladas de seus consumidores até que a nova estrutura esteja estável e testada.
+   - Utilize a técnica de migração paralela (*Expand and Contract* ou *Branch by Abstraction*) quando apropriado: introduza a nova estrutura, migre os consumidores gradualmente e remova o legado apenas no final.
+3. **Baseline Obrigatório Pré-Refatoração**:
+   - Nunca inicie alterações de código sobre uma base que já apresente falhas em testes ou erros de tipagem. O baseline funcional e estático deve estar comprovadamente verde antes da primeira edição.
+   - Se a área alvo não possuir testes suficientes, crie testes de caracterização (*characterization tests*) cobrindo o comportamento atual antes de refatorar.
+4. **Invariante de Compilação e Build por Etapa**:
+   - Ao final de cada etapa atômica, o projeto deve compilar sem erros (`tsc --noEmit`, linters ou compilador nativo) e todos os testes da baseline devem continuar passando.
+5. **Anti-Slop e Escopo Estrito (KISS/YAGNI)**:
+   - Refatore exclusivamente o que foi delimitado no objetivo. Não realize reescritas oportunistas, não adicione abstrações genéricas prematuras e não introduza bibliotecas externas não solicitadas.
+
+---
+
+## Fluxo de Execução
+
+### Passo 1: Mapeamento de Superfície e Contratos Públicos
+
+1. **Identificação dos Módulos e Símbolos-Alvo**:
+   - Localize os arquivos, classes, tipos e funções que serão objeto da refatoração usando `find_by_name` e `view_file`.
+2. **Mapeamento de Consumidores (Call Graph)**:
+   - Execute `grep_search` para rastrear todas as referências, importações e pontos de invocação dos símbolos-alvo em todo o repositório.
+   - Identifique quais módulos dependem diretamente da API atual e se existem integrações externas (APIs HTTP, eventos, bibliotecas consumidoras).
+3. **Catalogação Exata da Superfície Pública**:
+   - Registre a lista formal de contratos:
+     - Nomes de funções e métodos exportados.
+     - Parâmetros obrigatórios, opcionais e seus tipos exatos.
+     - Formato e tipo dos valores de retorno ou Promises.
+     - Tratamento e lançamento de exceções/erros esperados.
+     - Side effects (I/O, cache, mutações de estado) intrínsecos ao contrato.
+
+---
+
+### Passo 2: Geração de Baseline de Testes de Regressão
+
+1. **Execução da Suíte Existente**:
+   - Execute a suíte de testes unitários e de integração relevante via `run_command`.
+   - Confirme que todos os testes existentes passam (`PASSED`). Caso haja testes falhando antes de iniciar, interrompa e reporte o estado ao usuário.
+2. **Avaliação da Cobertura de Caracterização**:
+   - Verifique se os cenários críticos e caminhos de exceção da superfície pública mapeada no Passo 1 estão cobertos por asserções válidas.
+   - Se houver lacunas evidentes de cobertura, estruture a primeira etapa do plano para adicionar testes de caracterização que congelem o comportamento atual antes de qualquer alteração estrutural.
+3. **Validação Estática Baseline**:
+   - Execute a checagem rápida de tipos ou linting do projeto (ex.: `tsc --noEmit`, `mypy`, `ruff check`) para registrar o ponto de partida estático.
+
+---
+
+### Passo 3: Elaboração do Plano de Refatoração (`plans/templates/refactor.md`)
+
+1. **Carregamento do Template de Refatoração**:
+   - Leia o template oficial em `plans/templates/refactor.md` com `view_file`.
+2. **Geração do Arquivo de Plano**:
+   - Crie o plano em `plans/<slug>.md` via `write_to_file`, preenchendo todas as seções obrigatórias:
+     - **Seção 1 (Visão Geral e Mapeamento de Contratos)**:
+       - Objetivo explícito da refatoração.
+       - Tabela ou lista da superfície pública e contratos a preservar.
+       - Baseline de testes e comandos de validação global.
+       - Restrições locais do `AGENTS.md`.
+     - **Seção 2 (Checklist de Etapas)**:
+       - Etapa 1: Mapeamento de Contratos e Baseline de Regressão.
+       - Etapa 2: Refatoração Estrutural Isolada (Camada Interna / Novos Módulos).
+       - Etapa 3: Migração Cirúrgica dos Consumidores.
+       - Etapa 4: Remoção de Código Legado / Shims e Validação de Não-Regressão.
+     - **Seção 3 (Especificação Detalhada por Etapa)**:
+       - Para cada etapa, defina o objetivo cirúrgico, arquivos afetados com caminhos exatos, instruções técnicas passo a passo, comando de verificação específico e critérios de aceitação para o code review.
+3. **Garantia de Independência Sequencial**:
+   - Certifique-se de que a ordem das etapas não interrompa a compilação do projeto em momento algum.
+
+---
+
+### Passo 4: Handoff para o `plan-executor` e Monitoramento de Não-Quebra
+
+1. **Apresentação do Plano ao Usuário**:
+   - Apresente o plano estruturado no chat com link clicável `file:///` para `plans/<slug>.md`.
+   - Destaque os contratos mapeados e o comando de verificação que blindará a refatoração.
+2. **Acionamento da Execução**:
+   - Quando o usuário autorizar a execução, repasse a orquestração para a skill `plan-executor`.
+   - O `plan-executor` coordenará o subagente `code-implementer` para escrita de código e o `code-reviewer` para auditoria independente etapa por etapa.
+3. **Monitoramento e Rollback Seguro**:
+   - Se qualquer etapa violar contratos existentes, quebrar a compilação ou falhar nos testes da baseline, o revisor deve emitir `[VEREDITO: NECESSITA AJUSTES]` com a causa raiz imediata.
+   - Em caso de necessidade de aborto da etapa, aplique rollback cirúrgico restrito aos arquivos daquela etapa (`git checkout HEAD -- <arquivos>`), mantendo o workspace íntegro.

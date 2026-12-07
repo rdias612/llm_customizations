@@ -1,4 +1,4 @@
-# Squad Plugin (v1.23.1)
+# Squad Plugin (v1.23.2)
 
 Plugin para Antigravity que fornece uma suíte enxuta e otimizada em consumo de contexto e velocidade para o ciclo de desenvolvimento com subagentes:
 
@@ -62,7 +62,7 @@ flowchart TD
 
 ## Estrutura do Pacote
 
-- `plugin.json`: Manifesto do plugin (v1.23.1).
+- `plugin.json`: Manifesto do plugin (v1.23.2).
 - `rules/AGENTS.md`: Regras enxutas ativas enquanto o plugin estiver habilitado.
 - **Skills (`skills/`)**:
   - `sparring/SKILL.md`: Entrevista guiada para encontrar buracos em ideias complexas, destravar dúvidas técnicas com 3 opções (no chat ou via 3x `divergent-generator`) e gerar `spec/<funcionalidade_resumida>.md`.

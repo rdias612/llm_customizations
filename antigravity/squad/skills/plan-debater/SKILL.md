@@ -113,7 +113,9 @@ Antes de qualquer interação com o usuário:
    - **Seção 2: Críticas Ignoradas (Descartes Fundamentados)** na íntegra.
 *(Isso aciona o visualizador lateral de artefatos do Antigravity, permitindo ao usuário ler o relatório completo antes de decidir no modal).*
 
-#### 5.2. Apresentação no Chat Principal
+#### 5.2. Apresentação no Chat Principal (Junto com o `ask_question` do 5.3)
+> **Regra Crítica de Turno**: Emita o resumo abaixo **na mesma resposta** que invoca `ask_question` (Passo 5.3). **Nunca** envie o resumo do 5.2 em uma resposta de texto isolada sem `tool_calls`, pois responder apenas com texto encerra o turno antes de abrir a pergunta interativa ao usuário.
+
 Apresente no chat principal:
 - Balanço executivo do Árbitro (`X críticas aceitas | Y críticas ignoradas`).
 - Link clicável em destaque para o artefato gerado e para os 3 arquivos em `discussao/<slug>/`:

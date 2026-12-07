@@ -23,7 +23,7 @@ Esta skill conduz a **Fase de Concepção e Planejamento Arquitetural**, gerando
 ## Fluxo de Execução
 
 ### Passo 1: Inspeção Cirúrgica Focada e Triagem Adaptativa (Pre-Flight)
-1. **Consumo de Spec (`spec/<funcionalidade_resumida>.md`)**: Se o pedido referenciar ou vier de uma spec em `spec/`, leia esse arquivo primeiro e adote seu **Desejo**, **Decisões Fechadas**, **Fora de Escopo** e **Critérios de Aceite** como fonte da verdade (sem repetir perguntas já respondidas na spec).
+1. **Consumo de Spec (`spec/<funcionalidade_resumida>.md`) e Detecção de Issue**: Se o pedido referenciar ou vier de uma spec em `spec/`, leia esse arquivo primeiro e adote seu **Desejo**, **Decisões Fechadas**, **Fora de Escopo** e **Critérios de Aceite** como fonte da verdade (sem repetir perguntas já respondidas na spec). Identifique também se há uma ou mais issues do repositório vinculadas (no prompt do usuário, ex.: `#42`, `issue 42`, URL `.../issues/42`, na `spec/` ou no nome da branch Git atual) para registrar no cabeçalho do plano e no commit de Fast-Track (nunca invente um número se não houver evidência clara).
 2. Leia o `AGENTS.md` (se existir) e identifique rapidamente os arquivos diretamente relacionados à demanda.
 3. Mapeie os símbolos exatos (componentes, funções, tipos, tabelas) e seus respectivos **intervalos de linhas (`#Linicio-Lfim`)** que serão criados ou modificados, lendo apenas as linhas necessárias de cada arquivo.
 4. **Gate de Ambiguidade (Alinhamento Pré-Plano)**:
@@ -33,7 +33,7 @@ Esta skill conduz a **Fase de Concepção e Planejamento Arquitetural**, gerando
    - **Standard Track ($\ge 3$ arquivos afetados, novos módulos ou múltiplos passos interdependentes)**: Prossiga direto para o **Passo 2** e gere o arquivo formal `plans/<slug>.md` agrupado em **3 a 6 etapas coesas**.
    - **Fast-Track Elegível ($\le 2$ arquivos existentes, alteração localizada e sem novos módulos)**:
      - Se o usuário pediu apenas para *planejar*, consulte-o brevemente com `ask_question` oferecendo: **(Recomendado) Executar via Fast-Track agora** (sem gerar arquivo `plans/<slug>.md`, delegando direto para `code-implementer` + validação/revisão + commit atômico) ou **Gerar arquivo formal `plans/<slug>.md`**.
-     - Se o usuário escolher o Fast-Track (ou se já tiver pedido implementação direta no prompt), invoque `invoke_subagent` com `TypeName: "code-implementer"` em etapa única (não edite código diretamente no agente principal), valide a alteração (via Express Track se $\le 30$ linhas locais ou `code-reviewer`), execute o commit semântico atômico em comando único (`git add -- <arquivos> ; git commit --no-verify --no-gpg-sign -m "feat(<slug>): <titulo>" -m "<resumo>"` com `WaitMsBeforeAsync: 10000`), encerre os subagentes com `kill` e apresente o resumo final.
+     - Se o usuário escolher o Fast-Track (ou se já tiver pedido implementação direta no prompt), invoque `invoke_subagent` com `TypeName: "code-implementer"` em etapa única (não edite código diretamente no agente principal), valide a alteração (via Express Track se $\le 30$ linhas locais ou `code-reviewer`), execute o commit semântico atômico em comando único (`git add -- <arquivos> ; git commit --no-verify --no-gpg-sign -m "feat(<slug>): <titulo>" -m "<resumo>"`, acrescentando `-m "Refs #<N>"` quando houver issue vinculada, com `WaitMsBeforeAsync: 10000`), encerre os subagentes com `kill` e apresente o resumo final.
 
 ### Passo 2: Geração do Arquivo de Plano
 1. **Caminho de Destino**:
@@ -46,6 +46,7 @@ Esta skill conduz a **Fase de Concepção e Planejamento Arquitetural**, gerando
 - **Data**: AAAA-MM-DD
 - **Status**: [ ] Planejado
 - **Arquivo de Controle**: `plans/[slug].md`
+- **Issue**: `#<N>` _(incluir apenas quando a demanda tratar de issue do repositório; use `#<N>`, `#<N1>, #<N2>` ou `owner/repo#<N>` para o `plan-executor` vincular os commits no GitHub)_
 
 ## 1. Visão Geral e Regras Locais Aplicáveis
 - **Objetivo**: [Resumo direto da solução]

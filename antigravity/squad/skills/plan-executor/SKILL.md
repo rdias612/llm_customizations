@@ -51,9 +51,15 @@ Esta skill consome um arquivo de plano (`.md`) — ou um plano colado diretament
    - Se o `AGENTS.md` local exigir consulta prévia somente leitura via MCP (ex.: `supabase_mcp` para verificar schema/migrations remotas) ou leitura de guias antes da etapa, execute essas consultas agora no orquestrador para anexar os fatos verificados ao prompt do `code-implementer`.
 5. **Git Pre-Flight Check (Comando Único)**:
    - Execute em uma única chamada `run_command` (`WaitMsBeforeAsync: 10000`):
-     `git rev-parse --is-inside-work-tree ; git config user.name ; git config user.email`
+     `git rev-parse --is-inside-work-tree ; git config user.name ; git config user.email ; git branch --show-current`
    - Se for repositório Git e `user.name`/`user.email` estiverem vazios, adicione argumentos transientes (`-c user.name="Squad" -c user.email="squad@agent.local"`) nos comandos de commit subsequentes.
    - Se NÃO for repositório Git: desative os commits e opere graciosamente em modo *Checklist-Only*.
+6. **Detecção de Issue do Repositório (Relacionamento no GitHub)**:
+   - Verifique se o plano está tratando de uma (ou mais) issue do repositório a partir de:
+     - **Prompt do usuário** (ex.: `#42`, `issue 42`, URL `.../issues/42`);
+     - **Arquivo de plano / `spec/` referenciada** (cabeçalho, título, seção 1 ou nome do arquivo, ex.: `plans/issue-42-...md`);
+     - **Branch Git atual** retornada no pre-flight (ex.: `issue-42`, `fix/42-...`, `feat/issue-42-...`).
+   - Se identificar issue(s), guarde a referência canônica (`#<N>`, ou `owner/repo#<N>` se cross-repo; múltiplas separadas por vírgula) para incluir nos commits do **Passo 2.4** e no bloco de PR do **Passo 3**. Se não houver evidência clara de issue, siga sem menção (nunca invente um número).
 
 ### Passo 2: Execução Sequencial da Etapa $K$
 
@@ -101,7 +107,11 @@ Assim que a Etapa $K$ for aprovada (via Express Track ou `[VEREDITO: APROVADO]` 
 1. Caso exista arquivo de plano em disco, atualize-o para marcar `- [x] Etapa K: [Nome]` (e, se esta for a última etapa do plano, atualize também o cabeçalho para `- **Status**: [x] Concluído`).
 2. **Git Step Committer Unificado (`git add + git commit` em 1 chamada)**:
    - Se em repositório Git, execute em **uma única chamada** `run_command` com `WaitMsBeforeAsync: 10000` (usando barras `/` e aspas duplas nos caminhos):
-     `git add -- "<arquivo1>" "<arquivo2>" "<caminho_do_plano>" ; git commit --no-verify --no-gpg-sign -m "feat(<slug>): [Etapa K] <Nome da Etapa>" -m "<descricao_breve_e_resumida_do_que_foi_feito>"`
+     - **Sem issue vinculada**:
+       `git add -- "<arquivo1>" "<arquivo2>" "<caminho_do_plano>" ; git commit --no-verify --no-gpg-sign -m "feat(<slug>): [Etapa K] <Nome da Etapa>" -m "<descricao_breve_e_resumida_do_que_foi_feito>"`
+     - **Com issue vinculada (`#<N>`)**: adicione o trailer `-m "Refs #<N>"` (ou `-m "Refs #<N1>, #<N2>"` para múltiplas issues):
+       `git add -- "<arquivo1>" "<arquivo2>" "<caminho_do_plano>" ; git commit --no-verify --no-gpg-sign -m "feat(<slug>): [Etapa K] <Nome da Etapa>" -m "<descricao_breve_e_resumida_do_que_foi_feito>" -m "Refs #<N>"`
+     - Use sempre `Refs #<N>` nos commits das etapas para que o GitHub vincule cada commit à timeline da issue sem fechá-la prematuramente em etapas intermediárias (só use `Closes #<N>`/`Fixes #<N>` na última etapa se o usuário solicitar explicitamente fechar a issue via commit).
      *(Nota: Se houver bloqueio em `.git/index.lock`, aguarde 500ms e tente novamente até 2 vezes. Se retornar `nothing to commit`, continue normalmente).*
 3. Encerre imediatamente os subagentes criados na Etapa $K$ chamando `manage_subagents(Action="kill", ConversationIds=[...])` (apenas `["<implementer_conv_id>"]` no Express Track, ou `["<implementer_conv_id>", "<reviewer_conv_id>"]` no fluxo com revisor).
 4. Prossiga imediatamente para a próxima etapa pendente (`Etapa K+1`).
@@ -115,4 +125,4 @@ Quando todas as etapas estiverem com `[x]`:
    - Certifique-se de que o cabeçalho do plano esteja como `- **Status**: [x] Concluído`.
    - Apresente diretamente no chat um resumo executivo contendo:
      - Link clicável para o plano concluído e lista das etapas entregues.
-     - Bloco pronto para Pull Request / Merge Request (Título semântico + Sumário de alterações por etapa), sem criar arquivos `.pr.md` soltos no repositório.
+     - Bloco pronto para Pull Request / Merge Request (Título semântico + Sumário de alterações por etapa + `Closes #<N>` ou `Refs #<N>` quando houver issue vinculada), sem criar arquivos `.pr.md` soltos no repositório.
