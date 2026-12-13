@@ -11,6 +11,9 @@ Plugin para Antigravity que fornece uma suíte enxuta e otimizada em consumo de 
 7. **Auditoria Estrutural de Duplicação e Design (`audit-system-design`)**: Diagnóstico estritamente *read-only* via `system-design-auditor` para localizar duplicação de código/conhecimento, coordenação repetida ou fragmentada, contratos frágeis, reinvenção de módulos existentes, baixa coesão e complexidade sem uso demonstrável — usando análise de fluxo completo, histórico Git (*co-change*), Teste de Remoção e classificação `Confirmado` / `A investigar` / `Descartado`, com handoff interativo (`ask_question`) para `plan-designer` ou `sparring`.
 8. **Sincronização e Auditoria de Documentação (`update-docs`)**: Pipeline cirúrgico em 3 fases utilizando o diretório temporário `doc_review/` na raiz do projeto como *Blackboard*: exploração analítica e mapeamento de contratos reais com precedência de `AGENTS.md`/`design.md` (`project-explorer`), redação técnica focada e anti-slop (`doc-writer`) e auditoria estrita de conformidade e factualidade (`doc-reviewer`) com feedback loop e veredito formal.
 9. **Prototipagem Conceitual e Visual em Trio (`concept-trio`)**: Roteia a demanda para 3 instâncias concorrentes de subagentes especializados — mockups de frontend HTML autocontidos (`ui-prototyper` em `mockups/`), decks/slides interativos (`slide-designer` em `decks/`), propostas de formato de documentação (`doc-prototyper` em `docs/propostas/`) ou protótipos conceituais livres (`concept-generator` em `concepts/`) — consolidando links e matriz comparativa apenas no chat, sem alterar código de produção.
+10. **Comparação de Abordagens Técnicas Divergentes (`divergent-trio`)**: Dispara 3 instâncias de `divergent-generator` em paralelo para materializar 3 soluções/arquiteturas alternativas no diretório solicitado, consolidando uma tabela comparativa de trade-offs no chat.
+11. **Inicialização de Projeto ou Módulo (`project-scaffold`)**: Conduz sondagem de stack, gera estrutura inicial baseada em templates arquiteturais (`templates/clean-arch.md`, `templates/modular-monolith.md` ou Minimal) com tooling essencial e prepara o handoff para o `plan-designer`.
+12. **Refatoração Guiada (`guided-refactor`)**: Mapeia superfície pública e consumidores, valida baseline de testes verde, gera plano estruturado com apoio de `resources/refactor.md` e faz handoff seguro para o `plan-executor`.
 
 ---
 
@@ -66,8 +69,11 @@ flowchart TD
 - `rules/AGENTS.md`: Regras enxutas ativas enquanto o plugin estiver habilitado.
 - **Skills (`skills/`)**:
   - `sparring/SKILL.md`: Entrevista guiada para encontrar buracos em ideias complexas, destravar dúvidas técnicas com 3 opções (no chat ou via 3x `divergent-generator`) e gerar `spec/<funcionalidade_resumida>.md`.
+  - `divergent-trio/SKILL.md`: Disparo paralelo de 3 `divergent-generator` para materializar abordagens técnicas concorrentes no diretório solicitado com comparativo de trade-offs no chat.
   - `concept-trio/SKILL.md`: Prototipagem visual e conceitual em 3 eixos divergentes (`ui-prototyper`, `slide-designer`, `doc-prototyper` ou `concept-generator`) gravando direto em disco e consolidando no chat.
-  - `plan-designer/SKILL.md`: Concepção e criação de planos com validação de contratos e verificação por etapa.
+  - `project-scaffold/SKILL.md`: Sondagem de stack e geração de estrutura inicial de projeto/módulo com `templates/` (`clean-arch.md`, `modular-monolith.md`) e handoff para `plan-designer`.
+  - `guided-refactor/SKILL.md`: Mapeamento de superfície pública e consumidores, validação de baseline de testes e planejamento de refatoração guiada com `resources/refactor.md` antes do `plan-executor`.
+  - `plan-designer/SKILL.md`: Concepção e criação de planos com validação de contratos, verificação por etapa e guias em `resources/` (`bugfix.md`, `feature.md`).
   - `plan-debater/SKILL.md`: Orquestração de debate Red Team vs. Blue Team com arbitragem em `discussao/` e limpeza automática de arquivos intermediários e subagentes.
   - `plan-executor/SKILL.md`: Execução sequencial por referência, isolamento por etapa, loop via `send_message` e limpeza automática de subagentes.
   - `idea-orchestrator/SKILL.md`: Orquestração de ideação paralela em 3 eixos com Blackboard isolado em `ideation/`, suporte *Brownfield*/*Greenfield* e artefato visual na UI.

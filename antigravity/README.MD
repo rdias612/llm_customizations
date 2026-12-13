@@ -4,7 +4,7 @@ Customizações para o Antigravity, organizadas em plugins. Cada plugin tem mani
 
 | Plugin | Versão | Descrição | Documentação |
 | --- | --- | --- | --- |
-| squad | 1.24.0 | Suíte de subagentes para refinamento de ideias e exploração técnica (sparring/divergent-trio), prototipagem visual/conceitual (concept-trio), scaffolding e refatoração guiada, design e execução de planos, debate adversário, ideação, auditoria de code slop/design e documentação técnica. | [squad/README.md](squad/README.md) |
+| squad | 1.24.1 | Suíte de subagentes para refinamento de ideias e exploração técnica (sparring/divergent-trio), prototipagem visual/conceitual (concept-trio), scaffolding e refatoração guiada, design e execução de planos, debate adversário, ideação, auditoria de code slop/design e documentação técnica. | [squad/README.md](squad/README.md) |
 
 Estrutura comum de cada plugin: `plugin.json`, `README.md`, `rules/AGENTS.md`, `agents/`, `skills/` e `assets/`.
 
@@ -39,11 +39,16 @@ Adicione a pasta `antigravity` deste repositório em `~/.gemini/config/plugins.j
   ```
 
 ### Exportar plugins pessoais locais para este repositório (Windows)
-Para espelhar os plugins pessoais de `~/.gemini/config/plugins/` para `antigravity/` (ignorando automaticamente plugins de marketplace listados com `installedFrom` ou `installProvenance` em `~/.gemini/config/config.json` e terceiros conhecidos) e, opcionalmente, commitar e enviar ao remote:
+Para espelhar os plugins pessoais de `~/.gemini/config/plugins/` para `antigravity/` (ignorando automaticamente plugins de marketplace listados com `installedFrom` ou `installProvenance` em `~/.gemini/config/config.json` e terceiros conhecidos, além de remover de `antigravity/` plugins obsoletos que não existam mais na origem) e, opcionalmente, commitar e enviar ao remote:
+
+- **Requisitos**: Windows PowerShell, `robocopy`, `git` (`gh` opcional para troca de conta e `push` interativo).
 
 ```powershell
 # Pré-visualização (sem gravar alterações)
 powershell -NoProfile -ExecutionPolicy Bypass -File .\sync-antigravity.ps1 -DryRun
+
+# Excluir plugins específicos do espelhamento
+powershell -NoProfile -ExecutionPolicy Bypass -File .\sync-antigravity.ps1 -Exclude "plugin-a","plugin-b"
 
 # Espelhamento completo + prompt interativo de commit e push
 powershell -NoProfile -ExecutionPolicy Bypass -File .\sync-antigravity.ps1
