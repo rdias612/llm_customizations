@@ -121,10 +121,20 @@ Se a dúvida for técnica/estrutural e o usuário quiser ver **3 soluções/exem
 - [ ] [Critério simples, claro e verificável 3]
 ```
 
-### Passo 4: Revisão e Handoff para o `plan-designer`
+### Passo 4: Revisão, Criação Opcional de Issue e Handoff para o `plan-designer`
 1. Apresente no chat um resumo curto com o link clicável `[spec/<funcionalidade_resumida>.md](file:///<workspace_path>/spec/<funcionalidade_resumida>.md)`, destacando em 2–3 bullets os **Padrões Assumidos pelo Agente** para que o usuário possa conferi-los rapidamente.
 2. Consulte o usuário via `ask_question` para fechar o ciclo:
    - `(Recommended) Aprovar spec e gerar o plano técnico agora (plan-designer)`
    - `Aprovar e manter apenas a spec salva em spec/ por enquanto`
    - `Ajustar pontos ou padrões assumidos na spec`
-3. Se o usuário pedir ajustes, atualize `spec/<funcionalidade_resumida>.md` com `edit_file` e confirme novamente. Se o usuário escolher gerar o plano técnico, acione imediatamente o fluxo da skill `plan-designer` consumindo a spec aprovada.
+   - `Criar issue no repositório com a descrição completa da spec (como está)`
+   - `Criar issue no repositório com versão resumida orientada ao usuário`
+3. **Se o usuário escolher criar uma issue no repositório**:
+   - Identifique o repositório alvo (por exemplo, inspecionando `git remote -v` para obter `owner/repo`) e crie a issue usando as ferramentas disponíveis (como o MCP do GitHub `issue_write` ou a CLI `gh issue create` via `run_command`). Caso não exista remoto configurado ou autenticação disponível, reporte o bloqueio claramente antes de prosseguir.
+   - **Com a descrição completa da spec (como está)**: utilize um título claro da funcionalidade e mantenha no corpo o conteúdo da `spec/<funcionalidade_resumida>.md` tal como foi gerado.
+   - **Com versão resumida orientada ao usuário**: redija uma versão concisa voltada ao ponto de vista do usuário/produto (objetivo e valor entregue, comportamento esperado na experiência, fluxo principal de uso, limites/fora de escopo relevantes ao usuário e critérios de aceite observáveis), **omitindo detalhes técnicos de implementação** ("bit técnico", nomes internos de módulos, tabelas, endpoints, assinaturas ou padrões técnicos assumidos).
+   - Após finalizar a criação da issue, apresente a confirmação (número e link da issue) no chat e execute **mais uma chamada `ask_question` na mesma resposta** exibindo as opções atuais de fechamento:
+     - `(Recommended) Aprovar spec e gerar o plano técnico agora (plan-designer)`
+     - `Aprovar e manter apenas a spec salva em spec/ por enquanto`
+     - `Ajustar pontos ou padrões assumidos na spec`
+4. **Se o usuário pedir ajustes**, atualize `spec/<funcionalidade_resumida>.md` com `edit_file` e confirme novamente via `ask_question` (item 2). **Se o usuário escolher gerar o plano técnico**, acione imediatamente o fluxo da skill `plan-designer` consumindo a spec aprovada.

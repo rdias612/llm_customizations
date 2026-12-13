@@ -37,3 +37,14 @@ Adicione a pasta `antigravity` deste repositório em `~/.gemini/config/plugins.j
   mkdir -p ~/.gemini/config/plugins
   ln -sfn "$(pwd)/antigravity/squad" ~/.gemini/config/plugins/squad
   ```
+
+### Exportar plugins pessoais locais para este repositório (Windows)
+Para espelhar os plugins pessoais de `~/.gemini/config/plugins/` para `antigravity/` (ignorando automaticamente plugins de marketplace listados com `installedFrom` ou `installProvenance` em `~/.gemini/config/config.json` e terceiros conhecidos) e, opcionalmente, commitar e enviar ao remote:
+
+```powershell
+# Pré-visualização (sem gravar alterações)
+powershell -NoProfile -ExecutionPolicy Bypass -File .\sync-antigravity.ps1 -DryRun
+
+# Espelhamento completo + prompt interativo de commit e push
+powershell -NoProfile -ExecutionPolicy Bypass -File .\sync-antigravity.ps1
+```
