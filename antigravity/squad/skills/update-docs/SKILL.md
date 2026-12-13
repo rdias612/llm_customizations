@@ -39,9 +39,10 @@ Todos os artefatos intermediários trocados entre os agentes residem obrigatoria
 
 ## Fluxo de Execução
 
-### Passo 1: Inicialização do Diretório `doc_review/`
-1. Verifique se o diretório `doc_review/` existe na raiz do projeto. Caso não exista, crie-o.
-2. Identifique o escopo solicitado pelo usuário:
+### Passo 1: Inicialização do Diretório `doc_review/` e Progresso na UI
+1. Inicie `update_steps` com as 3 fases do pipeline (Diagnóstico, Redação e Revisão) e atualize `update_focus` a cada transição.
+2. Verifique se o diretório `doc_review/` existe na raiz do projeto. Caso não exista, crie-o.
+3. Identifique o escopo solicitado pelo usuário:
    - **Geral**: Sincronização ampla de `README.md` e pasta `docs/`.
    - **Delta/Git**: Sincronização focada nas últimas alterações não commitadas ou commits recentes.
    - **Específico**: Módulo, arquivo ou endpoint indicado pelo usuário (ex.: `docs/auth.md`).

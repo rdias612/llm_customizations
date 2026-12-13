@@ -25,7 +25,8 @@ Esta skill coordena uma sessão de estresse e validação técnica em 3 fases (`
 4. **Regra de Ouro da Realidade, Escala e Invariante de Build**:
    - Cenários abstratos, puramente teóricos ou de escala desproporcional à realidade atual do projeto são expressamente rejeitados.
    - O debate verifica se as etapas propostas preservam a compilação/build do projeto ao final de cada etapa individual ($1 \rightarrow N$).
-5. **Transparência Visual Obrigatória (Artefato de UI & Links Clicáveis)**:
+5. **Transparência Visual Obrigatória (Artefato de UI, Progresso Vivo & Links Clicáveis)**:
+   - Use `update_steps` (4 passos: Red Team, Blue Team, Arbitragem e Decisão/Aplicação) e `update_focus` em paralelo a cada fase para manter o progresso visível na UI.
    - Ao concluir a arbitragem, o orquestrador gera obrigatoriamente um **Artefato Nativo do Antigravity** (`ArtifactMetadata: UserFacing=true`) para que a interface abra a visualização formatada do debate lado a lado com o chat.
    - Todas as perguntas interativas (`ask_question`) e mensagens de chat DEVEM conter links clicáveis com o protocolo `file:///` para os artefatos de `discussao/<slug>/` e contextualização rica de cada item (etapa, operação e arquivo:linha).
 

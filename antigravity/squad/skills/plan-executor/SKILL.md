@@ -29,6 +29,8 @@ Esta skill consome um arquivo de plano (`.md`) — ou um plano colado diretament
    - Assim que a Etapa $K$ for aprovada, encerre os subagentes ativos da Etapa $K$ com `manage_subagents(Action="kill")` e inicie a Etapa $K+1$ com contexto limpo.
 4. **Comandos Síncronos Unificados (`WaitMsBeforeAsync: 10000`)**:
    - Em todas as chamadas `run_command` (pre-flight Git, inspeção de diff, `git add + git commit` unificados e Gatekeeper de Build Global), defina sempre `WaitMsBeforeAsync: 10000` para evitar que comandos rápidos virem tarefas em background e consumam turnos extras de espera.
+5. **Progresso Nativo na UI (`update_steps` e `update_focus`)**:
+   - Ao ler o plano no **Passo 1**, inicialize o checklist interativo chamando `update_steps` com as etapas do plano + o Gatekeeper final, e atualize-o em paralelo a cada transição de etapa (`in_progress` $\rightarrow$ `done`), usando `update_focus` para indicar a subfase atual (implementação, revisão, commit).
 
 ### Desculpas Comuns para Pular Regras (Proibidas)
 | Desculpa Racionalizada | Por que é Proibida |

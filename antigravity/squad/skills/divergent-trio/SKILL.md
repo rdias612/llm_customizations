@@ -25,9 +25,9 @@ Cada subagente persiste sua própria solução completa em um arquivo de artefat
    - A síntese é apresentada diretamente no chat com links clicáveis (`file:///...`), tabela comparativa de critérios e recomendação técnica.
 3. **Divergência Real Garantida**:
    - Os 3 subagentes recebem personas e critérios ortogonais deliberadamente distintos, evitando que gerem variações triviais da mesma implementação.
-4. **Execução Concorrente e Limpeza Atômica**:
-   - Os 3 subagentes são disparados em paralelo no mesmo turno através de chamadas a `invoke_subagent`.
-   - Ao receber os 3 retornos, o orquestrador encerra imediatamente as 3 sessões chamando `manage_subagents(Action="kill", ConversationIds=[...])` para liberar memória e processos em background.
+4. **Execução Concorrente e Limpeza Atômica (`invoke_subagent` ou `run_workflow`)**:
+   - Atualize `update_focus` antes de disparar o trio.
+   - Dispare os 3 subagentes em paralelo no mesmo turno via `invoke_subagent` (encerrando-os imediatamente com `manage_subagents(Action="kill", ConversationIds=[...])` ao receber os 3 retornos) **ou** via `run_workflow` com `parallel(...)` (`type_name="divergent-generator"`), que gerencia o fan-out e a limpeza automaticamente. Para comparações que precisem editar código isoladamente, utilize `workspace="share"` ou `workspace="branch"`.
 
 ---
 

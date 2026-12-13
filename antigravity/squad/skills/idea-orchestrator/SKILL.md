@@ -38,8 +38,9 @@ flowchart TD
 2. **Suporte Dual: *Brownfield* (Repositório Existente) vs. *Greenfield* (Projeto do Zero)**:
    - **Modo Brownfield**: Quando já há código no repositório, exige ancoragem estrita em módulos, símbolos e referências `caminho/arquivo.ext:Lxx`.
    - **Modo Greenfield**: Quando o repositório é novo/vazio ou o usuário pede ideias para conceber um projeto do zero, mapeia o domínio, público-alvo, stack desejada e arquitetura de referência (fazendo 1 pergunta rápida via `ask_question` apenas se o pedido inicial for vago demais).
-3. **Limpeza Imediata por Fase (`kill`)**:
-   - Encerre os subagentes imediatamente ao final de cada fase para liberar memória e processos em background.
+3. **Orquestração Paralela e Limpeza Imediata por Fase (`kill` ou `run_workflow`)**:
+   - Use `update_steps` (Diagnóstico $\rightarrow$ Ideação em Trio $\rightarrow$ Curadoria & Roadmap) e `update_focus` em paralelo ao iniciar cada fase.
+   - Na Fase 2 (trio paralelo de `feature-ideator`), você pode disparar os 3 subagentes via `invoke_subagent` (encerrando com `manage_subagents(Action="kill")` ao concluir a fase) ou usar `run_workflow` com `parallel(...)` e `type_name="feature-ideator"`, que gerencia o fan-out e a limpeza automaticamente.
 4. **Transparência Visual Obrigatória (Artefato Nativo da UI)**:
    - Ao concluir a Fase 3, gere obrigatoriamente o artefato nativo em `<appDataDir>\brain\<conversation-id>/ideation_report.md` com `ArtifactMetadata` (`UserFacing: true`) para abrir a curadoria completa lado a lado com o chat.
 

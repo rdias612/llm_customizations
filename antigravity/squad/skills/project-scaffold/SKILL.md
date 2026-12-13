@@ -15,9 +15,9 @@ Esta skill conduz a **Fase de Inicialização e Bootstrap Arquitetural**, gerand
 ```mermaid
 flowchart TD
     A["Demanda de Novo Projeto ou Módulo"] --> B["Passo 1: Sondagem de Requisitos & Arquétipo"]
-    B -->|"Clean Arch, Modular Monolith ou Minimal"| C["Carregar Template de skills/project-scaffold/templates/"]
+    B -->|"Clean Arch, Modular Monolith ou Minimal"| C["Carregar Template em ./templates/"]
     C --> D["Passo 2: Materialização da Árvore & Tooling Base"]
-    D -->|"write_to_file para estrutura, config & stubs"| E["Validação de Compilação & Tipagem Inicial"]
+    D -->|"write_file para estrutura, config & stubs"| E["Validação de Compilação & Tipagem Inicial"]
     E --> F["Passo 3: Geração de README.md, AGENTS.md & Handoff"]
     F -->|"Transição Assistida"| G["plan-designer (Primeira Feature)"]
 ```
@@ -27,7 +27,7 @@ flowchart TD
 ## Princípios de Operação
 
 1. **Não-Destrutividade e Checagem de Conflitos**:
-   - Antes de criar qualquer arquivo, inspecione o diretório alvo com `list_dir`.
+   - Antes de criar qualquer arquivo, inspecione o diretório alvo via `run_command` (listagem de diretório).
    - Se o diretório já contiver arquivos (cenário *Brownfield* ou diretório não-vazio), nunca sobrescreva arquivos sem confirmação explícita do usuário. Pergunte se deve usar um subdiretório isolado ou mesclar os arquivos com segurança.
 2. **Tooling Mínimo Viável (Anti-Slop / KISS)**:
    - Adicione apenas as ferramentas estritamente indispensáveis para garantir qualidade, tipagem estrita e execução de testes:
@@ -37,11 +37,11 @@ flowchart TD
      - Arquivo `.gitignore` completo e adequado à stack.
    - Evite adicionar dezenas de dependências cosméticas, pré-processadores desnecessários ou bibliotecas sem demanda explícita.
 3. **Materialização Cirúrgica via Ferramentas Nativas**:
-   - Todo arquivo deve ser criado usando a ferramenta nativa `write_to_file`.
+   - Todo arquivo deve ser criado usando a ferramenta nativa `write_file`.
    - É estritamente vedado o uso de comandos de shell (`echo`, `Set-Content`, `cat <<`) para geração de arquivos, evitando problemas de encoding (UTF-8 sem BOM) e quebras de linha em ambientes Windows.
 4. **Handoff Arquitetural Contínuo para o `plan-designer`**:
-   - O scaffolding encerra fornecendo a base pronta com `README.md` e regras locais em `rules/AGENTS.md` (ou `AGENTS.md`), contendo o comando de build global oficial.
-   - Em seguida, oferece ao usuário o acionamento direto do `plan-designer` para criar o primeiro plano de implementação de regra de negócio (`plans/templates/feature.md`).
+   - O scaffolding encerra fornecendo a base pronta com `README.md` e regras locais em `AGENTS.md`, contendo o comando de build global oficial.
+   - Em seguida, oferece ao usuário o acionamento direto do `plan-designer` para criar o primeiro plano de implementação de regra de negócio.
 
 ---
 
@@ -51,7 +51,7 @@ flowchart TD
 
 1. **Identificação do Diretório Alvo**:
    - Determine se o scaffolding será feito na raiz do workspace ou em um subdiretório (ex.: `packages/<nome>`, `services/<nome>`, `modules/<nome>`).
-   - Inspecione o caminho de destino com `list_dir`. Se houver arquivos pré-existentes, consulte o usuário para prevenir sobreposição acidental.
+   - Inspecione o caminho de destino via `run_command`. Se houver arquivos pré-existentes, consulte o usuário para prevenir sobreposição acidental.
 2. **Sondagem de Linguagem e Runtime**:
    - Identifique a stack desejada (ex.: TypeScript/Node, Python, Go, Rust) e o gerenciador de pacotes preferido (pnpm, npm, uv, poetry, pip, etc.).
 3. **Seleção do Modelo Arquitetural**:
@@ -67,8 +67,8 @@ flowchart TD
 ### Passo 2: Materialização da Árvore de Diretórios e Esqueleto Inicial
 
 1. **Leitura do Template Arquitetural**:
-   - Leia o arquivo de template correspondente em `skills/project-scaffold/templates/<template>.md` usando `view_file`.
-2. **Criação da Hierarquia e Código Inicial via `write_to_file`**:
+   - Leia o arquivo de template correspondente ([clean-arch.md](./templates/clean-arch.md) ou [modular-monolith.md](./templates/modular-monolith.md)) usando `read_file`.
+2. **Criação da Hierarquia e Código Inicial via `write_file`**:
    - Crie a estrutura de diretórios e arquivos canônicos descritos no template.
    - Crie stubs funcionais mínimos e desacoplados (ex.: entidade de exemplo, interface de repositório, caso de uso ou handler demonstrativo) para comprovar a viabilidade da arquitetura e das importações.
 3. **Configuração de Tooling e Dependências**:
@@ -93,4 +93,4 @@ flowchart TD
    - Registre as regras de arquitetura locais, as convenções de imports e o comando oficial de build global a ser respeitado por todos os agentes em sessões futuras.
 3. **Handoff Interativo no Chat**:
    - Apresente um resumo executivo com a lista de arquivos criados (usando links clicáveis `file:///`).
-   - Sugira os próximos passos lógicos e pergunte ao usuário se deseja acionar o `plan-designer` para criar o primeiro plano de implementação de regra de negócio (`plans/templates/feature.md`).
+   - Sugira os próximos passos lógicos e pergunte ao usuário se deseja acionar o `plan-designer` para criar o primeiro plano de implementação de regra de negócio.

@@ -6,6 +6,10 @@ tools:
   - read_file
   - write_file
   - run_command
+subagent: true
+mainAgent: false
+model: inherit
+commandExecutionPolicy: sandbox
 inheritCustomizations: false
 inheritMcp: false
 ---

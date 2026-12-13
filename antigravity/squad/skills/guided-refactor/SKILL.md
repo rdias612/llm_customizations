@@ -14,8 +14,8 @@ Esta skill conduz a **Refatoração Cirúrgica e Segura de Código**, garantindo
 ```mermaid
 flowchart TD
     A["Demanda de Refatoração / Modernização"] --> B["Passo 1: Mapeamento de Superfície & Contratos"]
-    B -->|"grep_search & view_file para assinaturas e consumidores"| C["Passo 2: Baseline de Testes de Regressão"]
-    C -->|"Execução da suíte atual; garantir estado verde"| D["Passo 3: Elaboração do Plano via plans/templates/refactor.md"]
+    B -->|"run_command & read_file para assinaturas e consumidores"| C["Passo 2: Baseline de Testes de Regressão"]
+    C -->|"Execução da suíte atual; garantir estado verde"| D["Passo 3: Elaboração do Plano via resources/refactor.md"]
     D -->|"Divisão em etapas atômicas com verificação estrita"| E["plans/<slug>.md gerado em disco"]
     E --> F["Passo 4: Handoff para plan-executor & Monitoramento"]
     F -->|"code-implementer + code-reviewer por etapa"| G["Refatoração Concluída com Blast Radius Zero"]
@@ -46,9 +46,9 @@ flowchart TD
 ### Passo 1: Mapeamento de Superfície e Contratos Públicos
 
 1. **Identificação dos Módulos e Símbolos-Alvo**:
-   - Localize os arquivos, classes, tipos e funções que serão objeto da refatoração usando `find_by_name` e `view_file`.
+   - Localize os arquivos, classes, tipos e funções que serão objeto da refatoração usando `run_command` (busca de arquivos/símbolos no shell) e `read_file`.
 2. **Mapeamento de Consumidores (Call Graph)**:
-   - Execute `grep_search` para rastrear todas as referências, importações e pontos de invocação dos símbolos-alvo em todo o repositório.
+   - Execute uma busca via `run_command` (`rg`/`git grep`/`Select-String`) para rastrear todas as referências, importações e pontos de invocação dos símbolos-alvo em todo o repositório.
    - Identifique quais módulos dependem diretamente da API atual e se existem integrações externas (APIs HTTP, eventos, bibliotecas consumidoras).
 3. **Catalogação Exata da Superfície Pública**:
    - Registre a lista formal de contratos:
@@ -73,12 +73,12 @@ flowchart TD
 
 ---
 
-### Passo 3: Elaboração do Plano de Refatoração (`plans/templates/refactor.md`)
+### Passo 3: Elaboração do Plano de Refatoração ([refactor.md](./resources/refactor.md))
 
 1. **Carregamento do Template de Refatoração**:
-   - Leia o template oficial em `plans/templates/refactor.md` com `view_file`.
+   - Leia o template oficial em [resources/refactor.md](./resources/refactor.md) com `read_file`.
 2. **Geração do Arquivo de Plano**:
-   - Crie o plano em `plans/<slug>.md` via `write_to_file`, preenchendo todas as seções obrigatórias:
+   - Crie o plano em `plans/<slug>.md` via `write_file`, preenchendo todas as seções obrigatórias:
      - **Seção 1 (Visão Geral e Mapeamento de Contratos)**:
        - Objetivo explícito da refatoração.
        - Tabela ou lista da superfície pública e contratos a preservar.

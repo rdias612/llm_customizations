@@ -5,6 +5,10 @@ tools:
   - send_message
   - read_file
   - run_command
+subagent: true
+mainAgent: false
+model: inherit
+commandExecutionPolicy: sandbox
 inheritCustomizations: false
 inheritMcp: false
 ---

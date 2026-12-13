@@ -40,9 +40,9 @@ A skill realiza **roteamento inteligente de subagentes especializados** para gar
 3. **Consolidação Exclusiva no Chat**:
    - O agente principal **não cria nenhum arquivo extra de consolidação em disco**.
    - A síntese comparativa é apresentada inteiramente no chat com links clicáveis (`file:///...`), tabela de trade-offs estéticos/estruturais e comandos rápidos para abrir/testar.
-4. **Execução Concorrente e Descarte Imediato**:
-   - Os 3 subagentes são disparados simultaneamente no mesmo turno.
-   - Assim que as 3 entregas forem confirmadas, os subagentes são encerrados com `manage_subagents(Action="kill")`.
+4. **Execução Concorrente e Descarte Imediato (`invoke_subagent` ou `run_workflow`)**:
+   - Atualize `update_focus` antes de disparar o trio.
+   - Dispare os 3 subagentes simultaneamente via `invoke_subagent` no mesmo turno (encerrando-os com `manage_subagents(Action="kill")` assim que as 3 entregas forem confirmadas) **ou** via `run_workflow` com `parallel(...)` usando o `type_name` correspondente, que executa o fan-out e encerra os agentes automaticamente.
 
 ---
 

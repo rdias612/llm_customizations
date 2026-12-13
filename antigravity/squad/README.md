@@ -1,4 +1,4 @@
-# Squad Plugin (v1.23.2)
+# Squad Plugin (v1.24.0)
 
 Plugin para Antigravity que fornece uma suíte enxuta e otimizada em consumo de contexto e velocidade para o ciclo de desenvolvimento com subagentes:
 
@@ -11,6 +11,9 @@ Plugin para Antigravity que fornece uma suíte enxuta e otimizada em consumo de 
 7. **Auditoria Estrutural de Duplicação e Design (`audit-system-design`)**: Diagnóstico estritamente *read-only* via `system-design-auditor` para localizar duplicação de código/conhecimento, coordenação repetida ou fragmentada, contratos frágeis, reinvenção de módulos existentes, baixa coesão e complexidade sem uso demonstrável — usando análise de fluxo completo, histórico Git (*co-change*), Teste de Remoção e classificação `Confirmado` / `A investigar` / `Descartado`, com handoff interativo (`ask_question`) para `plan-designer` ou `sparring`.
 8. **Sincronização e Auditoria de Documentação (`update-docs`)**: Pipeline cirúrgico em 3 fases utilizando o diretório temporário `doc_review/` na raiz do projeto como *Blackboard*: exploração analítica e mapeamento de contratos reais com precedência de `AGENTS.md`/`design.md` (`project-explorer`), redação técnica focada e anti-slop (`doc-writer`) e auditoria estrita de conformidade e factualidade (`doc-reviewer`) com feedback loop e veredito formal.
 9. **Prototipagem Conceitual e Visual em Trio (`concept-trio`)**: Roteia a demanda para 3 instâncias concorrentes de subagentes especializados — mockups de frontend HTML autocontidos (`ui-prototyper` em `mockups/`), decks/slides interativos (`slide-designer` em `decks/`), propostas de formato de documentação (`doc-prototyper` em `docs/propostas/`) ou protótipos conceituais livres (`concept-generator` em `concepts/`) — consolidando links e matriz comparativa apenas no chat, sem alterar código de produção.
+10. **Comparação de Soluções Técnicas Divergentes (`divergent-trio`)**: Dispara 3 instâncias de `divergent-generator` em paralelo para materializar soluções ortogonais em diretórios ou workspaces isolados, com tabela comparativa de trade-offs no chat.
+11. **Inicialização Arquitetural (`project-scaffold`)**: Conduz o levantamento de stack e requisitos, seleciona um arquétipo apoiado por templates locais e gera a estrutura inicial, o tooling essencial e a documentação mínima do projeto.
+12. **Refatoração Guiada por Contratos (`guided-refactor`)**: Mapeia contratos públicos e consumidores, exige baseline verde, gera um plano de refatoração baseado em recurso local e entrega o handoff seguro ao `plan-executor`.
 
 ---
 
@@ -62,11 +65,14 @@ flowchart TD
 
 ## Estrutura do Pacote
 
-- `plugin.json`: Manifesto do plugin (v1.23.2).
+- `plugin.json`: Manifesto do plugin (v1.24.0).
 - `rules/AGENTS.md`: Regras enxutas ativas enquanto o plugin estiver habilitado.
 - **Skills (`skills/`)**:
   - `sparring/SKILL.md`: Entrevista guiada para encontrar buracos em ideias complexas, destravar dúvidas técnicas com 3 opções (no chat ou via 3x `divergent-generator`) e gerar `spec/<funcionalidade_resumida>.md`.
   - `concept-trio/SKILL.md`: Prototipagem visual e conceitual em 3 eixos divergentes (`ui-prototyper`, `slide-designer`, `doc-prototyper` ou `concept-generator`) gravando direto em disco e consolidando no chat.
+  - `divergent-trio/SKILL.md`: Comparação concorrente de 3 soluções técnicas alternativas via `divergent-generator`, com suporte a `invoke_subagent` ou `run_workflow`.
+  - `project-scaffold/SKILL.md`: Bootstrap arquitetural com templates locais em `templates/` para Clean Architecture, Modular Monolith e estruturas minimalistas.
+  - `guided-refactor/SKILL.md`: Mapeamento de contratos, baseline de regressão e plano estruturado com template em `resources/refactor.md`.
   - `plan-designer/SKILL.md`: Concepção e criação de planos com validação de contratos e verificação por etapa.
   - `plan-debater/SKILL.md`: Orquestração de debate Red Team vs. Blue Team com arbitragem em `discussao/` e limpeza automática de arquivos intermediários e subagentes.
   - `plan-executor/SKILL.md`: Execução sequencial por referência, isolamento por etapa, loop via `send_message` e limpeza automática de subagentes.
@@ -74,7 +80,11 @@ flowchart TD
   - `find-code-slop/SKILL.md`: Auditoria isolada *search-first* & *tool-assisted* de code slop tático (modo delta ou *Blackboard*, incluindo remoção/melhoria de comentários redundantes) com limpeza dos itens confirmados delegada ao `code-implementer`.
   - `audit-system-design/SKILL.md`: Diagnóstico *read-only* de duplicação de código/conhecimento, coordenação repetida, contratos frágeis, reinvenção de módulos e coesão via `system-design-auditor`, com handoff para `plan-designer` ou `sparring`.
   - `update-docs/SKILL.md`: Sincronização e auditoria de documentação técnica via `doc_review/` com `project-explorer`, `doc-writer` e `doc-reviewer`.
-- **Subagentes (`agents/` — todos com `inheritCustomizations: false`, `inheritMcp: false` e ferramentas explícitas)**:
+- **Recursos de Planejamento (`resources/`)**:
+  - `plan-designer/resources/feature.md`: Modelo de plano para features.
+  - `plan-designer/resources/bugfix.md`: Modelo de plano para correções de defeitos.
+  - `guided-refactor/resources/refactor.md`: Modelo detalhado de plano para refatorações com preservação de contratos.
+- **Subagentes (`agents/` — todos com `subagent: true`, `mainAgent: false`, `model: inherit`, `commandExecutionPolicy: sandbox`, `inheritCustomizations: false`, `inheritMcp: false` e ferramentas explícitas)**:
   - `plan-red-team.md`: Crítica adversária focada em riscos reais no código atual (anti-abstração), rastreabilidade com `spec/` e invariante de build.
   - `plan-blue-team.md`: Defesa pragmática do plano (KISS/YAGNI, escala real e mitigações minimalistas).
   - `plan-referee.md`: Julgamento técnico neutro com filtragem de escala, classificação de reversibilidade e consolidação em duas seções.

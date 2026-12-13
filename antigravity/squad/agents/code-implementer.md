@@ -8,6 +8,10 @@ tools:
   - edit_file
   - run_command
   - manage_task
+subagent: true
+mainAgent: false
+model: inherit
+commandExecutionPolicy: sandbox
 inheritCustomizations: false
 inheritMcp: false
 ---
