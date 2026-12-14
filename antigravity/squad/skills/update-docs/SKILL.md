@@ -116,18 +116,19 @@ Guarde o `conversationId` do `doc-reviewer`.
 #### Ciclo de Ajustes (Se `NECESSITA AJUSTES`):
 1. Repasse as correções apontadas para o `doc-writer` existente via `send_message(Recipient=<doc_writer_id>, Message=...)`.
 2. Após o ajuste, solicite a reavaliação do `doc-reviewer` existente via `send_message(Recipient=<doc_reviewer_id>, Message="Verifique as correções aplicadas nos arquivos de documentação e emita o novo veredito.")`.
-3. Limite de até 2 iterações. Caso persista desacordo, encerre os subagentes e reporte ao usuário para decisão manual.
+3. Limite de até 2 iterações. Caso persista desacordo, execute **no mesmo turno** `manage_subagents(Action="kill_all")` e `ask_question` expondo a divergência com links clicáveis `file:///` para decisão manual do usuário.
 
 ---
 
-### Passo 5: Conclusão e Apresentação
-Assim que receber `[VEREDITO: APROVADO]`:
-1. Encerre os subagentes da sessão com `manage_subagents(Action="kill_all")`.
-2. Apresente no chat:
+### Passo 5: Conclusão, Apresentação e Limpeza Opcional (`kill_all` + `ask_question` no Mesmo Turno)
+Assim que receber `[VEREDITO: APROVADO]`, execute **no mesmo turno de `tool_calls`** `manage_subagents(Action="kill_all")`, `update_steps` (todas `done`) e `ask_question`:
+1. No texto dessa mesma resposta (**sem encerrar o texto com pergunta aberta**), apresente:
    - Resumo executivo objetivo das alterações realizadas.
    - Tabela dos arquivos de documentação criados ou modificados com links clicáveis `file:///`.
    - Links clicáveis para os artefatos da auditoria em `doc_review/`:
      - [`doc_spec.md`](file:///<workspace_path>/doc_review/doc_spec.md) (Diagnóstico e Contrato)
      - [`changes_summary.md`](file:///<workspace_path>/doc_review/changes_summary.md) (Resumo das Modificações)
      - [`review_report.md`](file:///<workspace_path>/doc_review/review_report.md) (Parecer da Auditoria Aprovado)
-   - Nota amigável informando que os arquivos temporários em `doc_review/` podem ser mantidos como histórico, excluídos ou adicionados ao `.gitignore`.
+2. Na **mesma resposta**, chame `ask_question` para decidir o destino dos artefatos temporários de auditoria:
+   - `"(Recommended) Remover diretório temporário doc_review/ agora"` (se escolhido, remova `doc_review/` via `run_command` com `WaitMsBeforeAsync: 10000`)
+   - `"Manter doc_review/ no workspace para consulta"`

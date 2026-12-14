@@ -96,13 +96,17 @@ flowchart TD
 
 ---
 
-### Passo 4: Handoff para o `plan-executor` e Monitoramento de Não-Quebra
+### Passo 4: Entrega Acoplada do Plano, Handoff (`write_file` + `ask_question`) e Monitoramento
 
-1. **Apresentação do Plano ao Usuário**:
-   - Apresente o plano estruturado no chat com link clicável `file:///` para `plans/<slug>.md`.
-   - Destaque os contratos mapeados e o comando de verificação que blindará a refatoração.
+1. **Apresentação e Escolha de Próximo Passo no Mesmo Turno (`write_file` + `ask_question`)**:
+   - Invoque `write_file` (`plans/<slug>.md`, Passo 3.2) e `ask_question` **juntos no mesmo turno de `tool_calls`** (nunca grave o plano sozinho para enviar texto isolado no turno seguinte).
+   - No `question` do `ask_question` (e em um resumo enxuto na mesma resposta, **sem terminar o texto com pergunta aberta**), inclua o link clicável `file:///` para `plans/<slug>.md`, destaque os contratos públicos mapeados e o comando de verificação da baseline, oferecendo:
+     - `"(Recommended) Submeter o plano de refatoração ao debate técnico antes de executar (plan-debater)"` *(coloque `plan-executor` como 1ª opção `(Recommended)` se a refatoração for contida em ≤ 3 etapas com baseline 100% coberta)*
+     - `"Executar o plano de refatoração agora (plan-executor)"`
+     - `"Ajustar etapas ou contratos mapeados no plano"`
+     - `"Apenas manter o plano salvo em plans/ por enquanto"`
 2. **Acionamento da Execução**:
-   - Quando o usuário autorizar a execução, repasse a orquestração para a skill `plan-executor`.
+   - Conforme a escolha do usuário, leia o `SKILL.md` correspondente e inicie imediatamente `plan-debater` ou `plan-executor` (ou aplique ajustes com `edit_file` + `ask_question` acoplados no mesmo turno).
    - O `plan-executor` coordenará o subagente `code-implementer` para escrita de código e o `code-reviewer` para auditoria independente etapa por etapa.
 3. **Monitoramento e Rollback Seguro**:
    - Se qualquer etapa violar contratos existentes, quebrar a compilação ou falhar nos testes da baseline, o revisor deve emitir `[VEREDITO: NECESSITA AJUSTES]` com a causa raiz imediata.

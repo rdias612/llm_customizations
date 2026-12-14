@@ -3,7 +3,7 @@
   "name": "squad",
   "displayName": "Squad",
   "description": "Orquestração de subagentes para especificação, prototipagem em trio, planejamento, debate adversário, execução com review/commit, auditoria e docs.",
-  "version": "1.24.1",
+  "version": "1.24.2",
   "logo": "assets/logo.svg",
   "keywords": [
     "subagents",

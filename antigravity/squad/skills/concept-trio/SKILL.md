@@ -130,16 +130,9 @@ Em uma única rodada de ferramentas, invoque simultaneamente os 3 subagentes sel
 
 ---
 
-### Passo 3: Limpeza de Subagentes
+### Passo 3: Limpeza, Apresentação Comparativa e Handoff (`kill` + `ask_question` no Mesmo Turno)
 
-Após receber as notificações com os resumos dos 3 subagentes:
-1. Encerre imediatamente as 3 instâncias com `manage_subagents(Action="kill", ConversationIds=[...])`.
-
----
-
-### Passo 4: Apresentação Comparativa no Chat
-
-Formate o resultado **exclusivamente na resposta do chat**, sem gerar arquivos de consolidação em disco:
+Após receber as notificações com os resumos dos 3 subagentes (caso tenha usado `invoke_subagent`), execute **em um único turno** `manage_subagents(Action="kill", ConversationIds=[...])` e `ask_question`, apresentando na mesma resposta (**sem gerar arquivos extras de consolidação em disco e sem terminar o texto com pergunta aberta**):
 
 1. **Apresentação e Links de Acesso Rápido**:
    - `[Opção 1: Nome](file:///<caminho_opcao_1>)` — Descrição em 1 linha.
@@ -147,7 +140,11 @@ Formate o resultado **exclusivamente na resposta do chat**, sem gerar arquivos d
    - `[Opção 3: Nome](file:///<caminho_opcao_3>)` — Descrição em 1 linha.
 
 2. **Matriz Comparativa de Decisão**:
-   - Exiba a tabela comparando Abordagem, Densidade/Profundidade, Pontos Fortes, Trade-offs e Público Recomendado.
+   - Exiba a tabela comparando Abordagem, Densidade/Profundidade, Pontos Fortes, Trade-offs e Público Recomendado, seguida de uma recomendação curta.
 
-3. **Chamada para Ação**:
-   - Convide o usuário a abrir os arquivos e indicar qual caminho prefere seguir antes de avançar para a fase definitiva (ex.: transformar a escolha em `spec/` com `sparring` ou em plano com `plan-designer`).
+3. **Decisão Interativa Acoplada (`ask_question`)**:
+   - Na **mesma resposta**, chame `ask_question` (com a opção recomendada em primeiro lugar prefixada por `(Recommended)`):
+     - `"(Recommended) Transformar a Opção X em especificação detalhada (sparring)"`
+     - `"Gerar plano técnico direto a partir da Opção X (plan-designer)"`
+     - `"Seguir com outra opção (Y ou Z) ou combinar elementos"`
+     - `"Apenas manter os 3 protótipos salvos no diretório"`

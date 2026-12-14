@@ -100,7 +100,7 @@ Guarde o `conversationId` retornado para o implementador desta etapa e **encerre
 #### 2.3. Ciclo de Ajustes, Rollback Cirúrgico e Re-anchoring Assistido (Se `NECESSITA AJUSTES`)
 1. Envie a lista de correções ao implementador da Etapa $K$ usando `send_message(Recipient=<implementer_conv_id>, Message="Aplique os ajustes solicitados pelo revisor sem executar comandos de build/lint e retorne os arquivos atualizados: ...")`.
 2. Após a correção, peça nova verificação ao revisor da Etapa $K$ usando `send_message(Recipient=<reviewer_conv_id>, Message="Verifique os ajustes aplicados nos arquivos <arquivos_corrigidos> inspecionando apenas o delta atualizado (aplicando a Matriz de Decisão apenas sobre o delta da correção) e emita o novo veredito.")`.
-3. **Limite de 3 iterações ou Impedimento Estrutural**: Se após 3 tentativas o revisor mantiver `NECESSITA AJUSTES` (ou se ambos reportarem uma incompatibilidade arquitetural real com as etapas seguintes), encerre os subagentes da Etapa $K$ e consulte o usuário com `ask_question` oferecendo:
+3. **Limite de 3 iterações ou Impedimento Estrutural**: Se após 3 tentativas o revisor mantiver `NECESSITA AJUSTES` (ou se ambos reportarem uma incompatibilidade arquitetural real com as etapas seguintes), execute **no mesmo turno de `tool_calls`** `manage_subagents(Action="kill")` (encerrando os subagentes da Etapa $K$) e `ask_question` (sem enviar resposta prévia só de texto), oferecendo:
    - **Rollback Cirúrgico da Etapa $K$**: reverta exclusivamente os arquivos modificados nesta etapa (`git checkout HEAD -- "<arquivo1>" "<arquivo2>"`, mantendo intactos todos os commits das etapas $1 \dots K-1$ e jamais executando `git clean` global sobre arquivos untracked do usuário).
    - **Re-anchoring Assistido (Replanejamento das Etapas Pendentes)**: com a confirmação do usuário, reescreva no arquivo de plano apenas a Etapa $K$ e as etapas pendentes (`- [ ]`), preservando 100% congeladas as etapas já concluídas (`- [x]`), e retome a execução.
 
@@ -122,7 +122,7 @@ Assim que a Etapa $K$ for aprovada (via Express Track ou `[VEREDITO: APROVADO]` 
 Quando todas as etapas estiverem com `[x]`:
 1. **Gatekeeper de Build Global**:
    - Execute via `run_command` (`WaitMsBeforeAsync: 10000`) o **Comando de Build Global** declarado na seção 1 do plano (caso o `code-reviewer` já não tenha executado esse mesmo comando de Nível 3 na última etapa).
-   - Se o build global **falhar**: atualize o cabeçalho do plano para `- **Status**: [!] Falha no Build Global` e consulte o usuário via `ask_question` para executar uma etapa corretiva de hotfix.
+   - Se o build global **falhar**: execute **no mesmo turno de `tool_calls`** `edit_file` (atualizando o cabeçalho do plano para `- **Status**: [!] Falha no Build Global`) e `ask_question` (sem turno intermediário só de texto) para decidir sobre executar uma etapa corretiva de hotfix.
 2. **Resumo de PR Inline (Sem Arquivos `.pr.md` Extras)**:
    - Certifique-se de que o cabeçalho do plano esteja como `- **Status**: [x] Concluído`.
    - Apresente diretamente no chat um resumo executivo contendo:

@@ -73,11 +73,10 @@ Esta skill conduz a **Fase de Concepção e Planejamento Arquitetural**, gerando
   - [Critério verificável 2]
 ```
 
-### Passo 3: Entrega no Chat e Próximo Passo Interativo (`ask_question`)
-1. Apresente no chat um resumo enxuto com:
-   - Link clicável `[plans/<slug>.md](file:///<workspace_path>/plans/<slug>.md)`.
-   - Lista das etapas planejadas com os arquivos/símbolos e o Nível de verificação de cada uma.
-2. Em seguida, chame obrigatoriamente `ask_question` para o usuário escolher o próximo passo (colocando sempre a opção recomendada em primeiro lugar com o prefixo `(Recommended)`):
+### Passo 3: Entrega Acoplada e Próximo Passo Interativo (`write_file` + `ask_question` no Mesmo Turno)
+> **Regra Inegociável de Acoplamento**: Invoque `write_file` (Passo 2) e `ask_question` (abaixo) **juntos no mesmo turno de `tool_calls`**. **Nunca** grave `plans/<slug>.md` sozinho para apresentar o resumo em um turno de texto separado (responder só com texto encerra o turno sem abrir o `ask_question`).
+
+1. **No mesmo turno do `write_file`** (ou do `edit_file`, quando o usuário solicitar ajustes no plano), chame obrigatoriamente `ask_question` incluindo no `question` o link clicável `[plans/<slug>.md](file:///<workspace_path>/plans/<slug>.md)` (e, se incluir resumo enxuto das etapas/arquivos/níveis no texto da mesma resposta, **nunca termine o texto com pergunta aberta** como *"Como prefere seguir?"*):
    - **Se o plano for complexo ou de maior risco** ($\ge 4$ etapas, alguma etapa Nível 3, mudança de schema/migration, contrato compartilhado ou múltiplos módulos): coloque `"(Recommended) Submeter ao debate Red Team vs. Blue Team antes de executar (plan-debater)"` como 1ª opção.
    - **Se o plano for direto e contido** (2–3 etapas Nível 1/2 e escopo fechado): coloque `"(Recommended) Executar o plano agora (plan-executor)"` como 1ª opção.
    - Opções a oferecer:
@@ -85,4 +84,4 @@ Esta skill conduz a **Fase de Concepção e Planejamento Arquitetural**, gerando
      - `"Executar o plano agora (plan-executor)"`
      - `"Ajustar etapas ou escopo deste plano"`
      - `"Apenas manter o plano salvo em plans/ por enquanto"`
-3. Aja imediatamente conforme a resposta do usuário (leia o `SKILL.md` correspondente e inicie o fluxo da skill `plan-debater` ou `plan-executor`, aplique os ajustes solicitados com `edit_file` ou encerre mantendo o arquivo salvo).
+2. Aja imediatamente conforme a resposta do usuário (leia o `SKILL.md` correspondente e inicie `plan-debater` ou `plan-executor`, aplique ajustes com `edit_file` + `ask_question` acoplados no mesmo turno, ou encerre mantendo o arquivo salvo).

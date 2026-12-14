@@ -56,11 +56,12 @@ Invoque `invoke_subagent`:
   > 
   > Persista o relatório completo em `<red_artifact>` usando `write_file` (`Overwrite: true`) e retorne apenas o sumário executivo com os títulos e severidades (máx. 10 linhas)."
 
-- **Curto-Circuito (Zero Críticas)**: Se o `plan-red-team` reportar **0 críticas**:
-  1. Crie o artefato de UI em `<appDataDir>\brain\<conversation-id>/debate_<slug>.md` usando `write_file` com `ArtifactMetadata` (`UserFacing: true`, `RequestFeedback: false`, `Summary: "Debate Técnico: Plano Aprovado sem Ressalvas"`), contendo o conteúdo de `<red_artifact>` e atestando que o plano foi auditado e aprovado sem ressalvas pelo Red Team.
-  2. Encerre o subagente chamando `manage_subagents(Action="kill", ConversationIds=["<red_conv_id>"])`.
-  3. Atualize o cabeçalho de `<caminho_plano>` (`edit_file`) adicionando `- **Debate Técnico**: Aprovado sem ressalvas pelo Red Team`.
-  4. Consulte o usuário via `ask_question` oferecendo `"(Recommended) Executar o plano agora (plan-executor)"` ou `"Apenas manter o plano aprovado salvo em plans/"`. Em ambos os casos de aceite, remova o diretório temporário `discussao/<slug>/` (e `discussao/` se ficar vazio) via `run_command` (`WaitMsBeforeAsync: 10000`) e encerre o debate (iniciando o `plan-executor` se escolhido).
+- **Curto-Circuito (Zero Críticas)**: Se o `plan-red-team` reportar **0 críticas**, execute **em um único turno de `tool_calls`** (`write_file` + `manage_subagents` + `edit_file` + `run_command` + `ask_question`):
+  1. `write_file`: Crie o artefato de UI em `<appDataDir>\brain\<conversation-id>/debate_<slug>.md` com `ArtifactMetadata` (`UserFacing: true`, `RequestFeedback: false`, `Summary: "Debate Técnico: Plano Aprovado sem Ressalvas"`), contendo o conteúdo de `<red_artifact>`.
+  2. `manage_subagents(Action="kill", ConversationIds=["<red_conv_id>"])`: Encerre o subagente.
+  3. `edit_file`: Atualize o cabeçalho de `<caminho_plano>` adicionando `- **Debate Técnico**: Aprovado sem ressalvas pelo Red Team`.
+  4. `run_command` (`WaitMsBeforeAsync: 10000`): Remova o diretório temporário `discussao/<slug>/` (e `discussao/` se ficar vazio), já que o relatório permanece salvo no artefato da UI.
+  5. `ask_question`: Consulte o usuário oferecendo `"(Recommended) Executar o plano agora (plan-executor)"` ou `"Apenas manter o plano aprovado salvo em plans/"` (com link clicável `file:///` para `<caminho_plano>`, sem enviar turno prévio só de texto).
 
 ---
 
@@ -88,16 +89,13 @@ Após a conclusão do `plan-blue-team`, invoque `invoke_subagent`:
 
 ---
 
-### Passo 5: Geração do Artefato de UI, Apresentação e Decisão Interativa (`ask_question`)
+### Passo 5: Geração do Artefato de UI e Decisão Interativa Acoplada (`write_file` + `kill` + `ask_question` no Mesmo Turno)
 
-#### 5.1. Geração Obrigatória do Artefato Nativo do Antigravity (Visualização na UI)
-Antes de qualquer interação com o usuário:
-1. Leia o conteúdo completo de `<referee_artifact>` (`discussao/<slug>/03-arbitragem.md`).
-2. Crie o artefato de visualização em `<appDataDir>\brain\<conversation-id>/debate_<slug>.md` usando `write_file` com `ArtifactMetadata`:
-   - `UserFacing: true`
-   - `RequestFeedback: false`
-   - `Summary: "Relatório de Arbitragem Técnica: Veredito Final do Debate sobre <slug>"`
-3. Estruture o conteúdo do artefato com:
+> **Regra Inegociável de Acoplamento**: Assim que você ler `<referee_artifact>` (`discussao/<slug>/03-arbitragem.md`), execute `write_file` (artefato `debate_<slug>.md`), `manage_subagents(Action="kill", ConversationIds=["<red_conv_id>", "<blue_conv_id>", "<referee_conv_id>"])` e `ask_question` **juntos no mesmo turno de `tool_calls`**. **Nunca** chame `write_file` sozinho em um turno para tentar resumir o debate e chamar `ask_question` no turno seguinte (re-resumir o artefato em texto longo leva o modelo a encerrar o turno com `tools=[]` sem abrir o modal).
+
+#### 5.1. Lote Único Pós-Leitura de `03-arbitragem.md`
+Logo após ler `<referee_artifact>`, dispare **na mesma resposta**:
+1. **`write_file` (Artefato Nativo da UI)**: Crie `<appDataDir>\brain\<conversation-id>/debate_<slug>.md` com `ArtifactMetadata` (`UserFacing: true`, `RequestFeedback: false`, `Summary: "Relatório de Arbitragem Técnica: Veredito Final do Debate sobre <slug>"`), estruturado com:
    - **Navegação de Arquivos no Repositório**:
      ```markdown
      > **Artefatos do Debate no Diretório `discussao/<slug>/`**:
@@ -112,44 +110,29 @@ Antes de qualquer interação com o usuário:
      | `[ITEM-01]` ... | Etapa X | `arquivo:Lxx` | PROCEDENTE | `⚠️ Irreversível` / `🔄 Reversível` | MODIFICAR ETAPA X |
    - **Seção 1: Críticas Aceitas (Ajustes Mandatórios no Plano)** na íntegra.
    - **Seção 2: Críticas Ignoradas (Descartes Fundamentados)** na íntegra.
-*(Isso aciona o visualizador lateral de artefatos do Antigravity, permitindo ao usuário ler o relatório completo antes de decidir no modal).*
-
-#### 5.2. Apresentação no Chat Principal (Junto com o `ask_question` do 5.3)
-> **Regra Crítica de Turno**: Emita o resumo abaixo **na mesma resposta** que invoca `ask_question` (Passo 5.3). **Nunca** envie o resumo do 5.2 em uma resposta de texto isolada sem `tool_calls`, pois responder apenas com texto encerra o turno antes de abrir a pergunta interativa ao usuário.
-
-Apresente no chat principal:
-- Balanço executivo do Árbitro (`X críticas aceitas | Y críticas ignoradas`).
-- Link clicável em destaque para o artefato gerado e para os 3 arquivos em `discussao/<slug>/`:
-  - [01-red-team.md](file:///<workspace_path>/discussao/<slug>/01-red-team.md)
-  - [02-blue-team.md](file:///<workspace_path>/discussao/<slug>/02-blue-team.md)
-  - [03-arbitragem.md](file:///<workspace_path>/discussao/<slug>/03-arbitragem.md)
-  - [Plano Original](file:///<workspace_path>/<caminho_plano>)
-- Resumo conciso dos itens **PROCEDENTES** (título, etapa e operação).
-
-#### 5.3. Resolução Pós-Arbitragem Interativa (`ask_question`) e Limpeza dos Arquivos Intermediários
-1. **Se houver 0 críticas aceitas**:
-   - Atualize o cabeçalho de `<caminho_plano>` (`edit_file`) adicionando `- **Debate Técnico**: Validado sem ajustes pendentes`.
-   - Consulte o usuário via `ask_question` oferecendo: `"(Recommended) Executar o plano agora (plan-executor)"` ou `"Manter o plano salvo para executar depois"`.
-   - Ao confirmar qualquer uma dessas opções, remova os arquivos intermediários do debate (`discussao/<slug>/`).
-2. **Se houver críticas aceitas na Seção 1 de `<referee_artifact>`**:
-   - **Primeira Pergunta**: Invoque `ask_question` incluindo **obrigatoriamente** links clicáveis no texto da pergunta:
+2. **`manage_subagents(Action="kill")`**: Encerre imediatamente `["<red_conv_id>", "<blue_conv_id>", "<referee_conv_id>"]` nesse mesmo turno.
+3. **Texto curto opcional no chat (máx. 4–6 linhas, sem re-resumir os itens do artefato e SEM pergunta no fim do texto)**: Informe apenas o balanço (`X críticas aceitas | Y críticas ignoradas`) e os links clicáveis `file:///` para o artefato, `01-red-team.md`, `02-blue-team.md`, `03-arbitragem.md` e o plano original.
+4. **`ask_question` acoplado nesse mesmo turno**:
+   - **Se houver 0 críticas aceitas**: inclua também no mesmo turno `edit_file` adicionando `- **Debate Técnico**: Validado sem ajustes pendentes` ao cabeçalho de `<caminho_plano>` + `run_command` (`WaitMsBeforeAsync: 10000`) removendo `discussao/<slug>/`, e chame `ask_question` oferecendo `"(Recommended) Executar o plano agora (plan-executor)"` ou `"Manter o plano salvo para executar depois"`.
+   - **Se houver críticas aceitas na Seção 1 de `<referee_artifact>`**: chame `ask_question` incluindo **obrigatoriamente** links clicáveis no enunciado:
      - `question`: `"O debate técnico identificou X ajustes procedentes no plano [<slug>.md](file:///<workspace_path>/<caminho_plano>). Consulte o relatório completo no painel de artefatos ao lado ou em [03-arbitragem.md](file:///<workspace_path>/discussao/<slug>/03-arbitragem.md) (Red: [01-red-team.md](file:///<workspace_path>/discussao/<slug>/01-red-team.md) | Blue: [02-blue-team.md](file:///<workspace_path>/discussao/<slug>/02-blue-team.md)). Como deseja proceder com o plano?"`
      - `options`:
        - `"(Recommended) Aplicar todas as críticas aceitas no plano original"`
        - `"Escolher manualmente quais críticas aceitas aplicar no plano"`
        - `"Manter o plano original sem alterações por enquanto"`
-   - **Segunda Pergunta (Escolha Manual)**: Se o usuário escolher `"Escolher manualmente quais críticas aceitas aplicar no plano"`:
-     - Invoque uma segunda chamada a `ask_question` com `is_multi_select: true`.
-     - `question`: `"Consulte os detalhes de cada item no artefato aberto ou em [03-arbitragem.md](file:///<workspace_path>/discussao/<slug>/03-arbitragem.md). Selecione quais críticas aceitas pelo Árbitro você deseja incorporar ao plano:"`
-     - `options`: **NUNCA passe apenas o título cru**. Cada opção DEVE conter identificador, reversibilidade (`⚠️` se irreversível / `🔄` se reversível), título, operação indicada e arquivo de evidência:
-       - Formato: `"[ITEM-XX] [⚠️/🔄] <Título Curto> — [<Tipo de Operação> na <Etapa>] (<arquivo.ext:Lxx>)"`
-       - *(Exemplo: `"(Recommended) [ITEM-01] 🔄 Risco de HTML Inválido e Conflito de Eventos — [MODIFICAR ETAPA 2] (LinhaGestao.tsx:L45)"`)*
-   - **Aplicação das Mudanças no Plano, Exclusão dos Intermediários e Handoff para Execução**:
-     - Caso o usuário opte por aplicar (todas ou as selecionadas), leia a Seção 1 de `<referee_artifact>` e edite `<caminho_plano>` (`edit_file`):
-       - Execute as operações especificadas pelo Árbitro (`MODIFICAR ETAPA X`, `INSERIR NOVA ETAPA ENTRE X E Y` ou `REORDENAR ETAPAS`), sincronizando tanto a seção **Checklist de Execução de Etapas** quanto a **Especificação das Etapas** e preservando a invariante de build entre etapas.
-       - Registre no cabeçalho do plano: `- **Debate Técnico**: Validado e revisado`.
-       - Apresente no chat a confirmação das alterações incorporadas e consulte o usuário via `ask_question`: `"(Recommended) Executar o plano revisado agora (plan-executor)"` ou `"Aceitar e manter apenas o plano revisado salvo em plans/ por enquanto"`.
-       - **Exclusão Obrigatória dos Arquivos Intermediários (`discussao/<slug>/`)**: Assim que o usuário escolher **"Executar o plano revisado agora (plan-executor)"** ou **"Aceitar e manter apenas o plano revisado salvo em plans/ por enquanto"**, delete imediatamente os arquivos intermediários criados pelo Red Team, Blue Team e Árbitro (`01-red-team.md`, `02-blue-team.md`, `03-arbitragem.md`), removendo o diretório `discussao/<slug>/` (e `discussao/` caso fique vazio) via `run_command` (`WaitMsBeforeAsync: 10000`). O histórico visual permanece disponível no artefato da sessão no painel lateral do Antigravity sem sujar a árvore do repositório.
 
-#### 5.4. Limpeza da Sessão
-- Encerre a trinca de subagentes do debate chamando `manage_subagents(Action="kill", ConversationIds=["<red_conv_id>", "<blue_conv_id>", "<referee_conv_id>"])` antes de iniciar a execução ou encerrar o turno.
+#### 5.2. Escolha Manual (Se Solicitada) e Aplicação Acoplada com Limpeza + Handoff (`edit_file` + `run_command` + `ask_question` no Mesmo Turno)
+1. **Segunda Pergunta (apenas se o usuário escolher `"Escolher manualmente quais críticas aceitas aplicar no plano"`)**:
+   - Invoque `ask_question` com `is_multi_select: true`:
+   - `question`: `"Consulte os detalhes de cada item no artefato aberto ou em [03-arbitragem.md](file:///<workspace_path>/discussao/<slug>/03-arbitragem.md). Selecione quais críticas aceitas pelo Árbitro você deseja incorporar ao plano:"`
+   - `options`: **NUNCA passe apenas o título cru**. Cada opção DEVE conter identificador, reversibilidade (`⚠️` se irreversível / `🔄` se reversível), título, operação indicada e arquivo de evidência:
+     - Formato: `"[ITEM-XX] [⚠️/🔄] <Título Curto> — [<Tipo de Operação> na <Etapa>] (<arquivo.ext:Lxx>)"`
+     - *(Exemplo: `"(Recommended) [ITEM-01] 🔄 Risco de HTML Inválido e Conflito de Eventos — [MODIFICAR ETAPA 2] (LinhaGestao.tsx:L45)"`)*
+2. **Aplicação das Mudanças no Plano, Limpeza de `discussao/<slug>/` e Handoff no Mesmo Turno**:
+   - Caso o usuário opte por aplicar (todas ou as selecionadas), leia `<caminho_plano>` (se ainda não estiver em contexto) e execute **em um único turno de `tool_calls`** (`edit_file` + `run_command` + `update_steps` + `ask_question` — **nunca** faça `edit_file` sozinho para perguntar em texto no turno seguinte!):
+     1. **`edit_file` em `<caminho_plano>`**: Aplique as operações especificadas pelo Árbitro (`MODIFICAR ETAPA X`, `INSERIR NOVA ETAPA ENTRE X E Y` ou `REORDENAR ETAPAS`), sincronizando **Checklist de Execução de Etapas** e **Especificação das Etapas**, preservando a invariante de build e registrando no cabeçalho `- **Debate Técnico**: Validado e revisado`.
+     2. **`run_command` (`WaitMsBeforeAsync: 10000`)**: Remova imediatamente os arquivos intermediários (`01-red-team.md`, `02-blue-team.md`, `03-arbitragem.md`) deletando `discussao/<slug>/` (e `discussao/` caso fique vazio) — o histórico completo já está preservado no artefato `debate_<slug>.md` da UI.
+     3. **`update_steps`**: Marque todos os 4 passos do debate como `done`.
+     4. **`ask_question`**: No mesmo turno (com resumo curto opcional das edições no `content`, **sem terminar o texto com pergunta aberta**), ofereça o handoff final com link clicável para `[<slug>.md](file:///<workspace_path>/<caminho_plano>)`:
+        - `"(Recommended) Executar o plano revisado agora (plan-executor)"`
+        - `"Aceitar e manter apenas o plano revisado salvo em plans/ por enquanto"`

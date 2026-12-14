@@ -42,11 +42,9 @@ Invoque `invoke_subagent`:
   - **Para diretório amplo / Repositório completo**:
     > "Audite o escopo `<escopo>` (considerando eventuais candidatos/dúvidas do usuário: `<candidatos_ou_nenhum>`). Respeite o `AGENTS.md`/`GEMINI.md` local, aplique o Teste de Remoção e seu protocolo de confirmação, grave o relatório completo classificado em `Confirmado`, `A investigar` e `Descartado` em `<caminho_relatorio>` e retorne no chat apenas um resumo executivo (máx. 15 linhas) com as contagens, o melhor ponto de partida, os top 5 achados e os limites/domínios inspecionados."
 
-### Passo 3: Apresentação e Decisão de Próximo Passo (`ask_question`)
-1. Encerre imediatamente o subagente auditor com `manage_subagents(Action="kill")` após receber o resultado.
-2. Apresente o diagnóstico consolidado no chat (com link clicável `[system_design_audit_report.md](file:///<caminho_relatorio>)`, caso gerado em disco), destacando os itens `Confirmado`, o que está em `A investigar`, os `Descartado` relevantes e os limites da análise.
-3. **Se não houver achados `Confirmado` ou `A investigar` acionáveis**: encerre o diagnóstico mantendo apenas o parecer e os descartes explicados.
-4. **Se houver achados acionáveis**, consulte o usuário via `ask_question`, ajustando a 1ª opção `(Recommended)` conforme o diagnóstico:
+### Passo 3: Apresentação e Decisão de Próximo Passo Acoplada (`kill` + `ask_question` no Mesmo Turno)
+1. **Se não houver achados `Confirmado` ou `A investigar` acionáveis**: chame `manage_subagents(Action="kill")` e encerre mantendo apenas o parecer e os descartes explicados.
+2. **Se houver achados acionáveis**: execute **no mesmo turno de `tool_calls`** `manage_subagents(Action="kill")` e `ask_question`, apresentando no texto dessa mesma resposta (**sem terminar o texto com pergunta aberta**) o diagnóstico consolidado (com link clicável `[system_design_audit_report.md](file:///<caminho_relatorio>)`, caso gerado em disco), destacando `Confirmado`, `A investigar`, `Descartado` e limites da análise, e ajustando a 1ª opção `(Recommended)` em `ask_question`:
    - Se houver achados **`Confirmado`** claros sem ambiguidade de regra de produto:
      - `"(Recommended) Gerar plano de refatoração em plans/ para os achados Confirmados (plan-designer)"`
      - `"Refinar regras/contratos em dúvida com sparring (itens A investigar)"` *(incluir quando houver itens `A investigar` ligados a decisão de produto)*

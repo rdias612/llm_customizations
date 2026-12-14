@@ -108,17 +108,9 @@ Guarde os 3 `conversationId` retornados.
 
 ---
 
-### Passo 3: Limpeza Atômica das Sessões
+### Passo 3: Limpeza Atômica, Consolidação no Chat e Decisão (`kill` + `ask_question` no Mesmo Turno)
 
-Assim que os 3 subagentes concluírem a execução e enviarem suas respostas com os resumos:
-1. Encerre imediatamente as 3 instâncias de subagentes chamando:
-   `manage_subagents(Action="kill", ConversationIds=["<conv_id_1>", "<conv_id_2>", "<conv_id_3>"])`.
-
----
-
-### Passo 4: Consolidação no Chat (Sem Artefato Extra em Disco)
-
-Apresente a síntese comparativa **diretamente no chat**, estruturada para facilitar a tomada de decisão do usuário:
+Assim que os 3 subagentes concluírem a execução e enviarem suas respostas com os resumos (caso tenha usado `invoke_subagent`), execute **em um único turno** `manage_subagents(Action="kill", ConversationIds=["<conv_id_1>", "<conv_id_2>", "<conv_id_3>"])` e `ask_question`, apresentando na mesma resposta (**sem artefato extra em disco e sem terminar o texto com pergunta aberta**):
 
 1. **Apresentação dos Artefatos Gerados**:
    - `[Opção 1: Minimalista](file:///<caminho_absoluto_opcao_1>)`: resumo em 1 linha da abordagem.
@@ -135,6 +127,10 @@ Apresente a síntese comparativa **diretamente no chat**, estruturada para facil
 | **Trade-offs / Limites** | Menos adaptável a mudanças estruturais | Maior número de arquivos e boilerplate | Curva de aprendizado da equipe |
 | **Cenário Ideal** | Prototipagem, microserviço, escopo fechado | Core domain corporativo, times grandes | Gargalo de I/O, concorrência ou pipelines |
 
-3. **Recomendação & Próximos Passos**:
-   - Forneça uma recomendação curta com base no contexto do projeto.
-   - Finalize convidando o usuário a decidir: *"Qual das 3 opções você prefere seguir (1, 2 ou 3), ou deseja combinar aspectos de mais de uma?"*
+3. **Recomendação Curta & `ask_question` Acoplado**:
+   - Exponha sua recomendação opinativa curta com base no contexto do projeto e invoque **nessa mesma resposta** `ask_question` (colocando a opção recomendada em primeiro lugar com `(Recommended)`):
+     - `"(Recommended) Adotar a Opção X e gerar plano técnico (plan-designer)"`
+     - `"Adotar a Opção Y e gerar plano técnico (plan-designer)"`
+     - `"Adotar a Opção Z e gerar plano técnico (plan-designer)"`
+     - `"Combinar aspectos ou refinar especificação antes do plano (sparring)"`
+     - `"Apenas manter os 3 artefatos gerados para consulta"`

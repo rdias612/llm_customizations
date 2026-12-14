@@ -51,7 +51,7 @@ flowchart TD
 
 1. **Identificação do Diretório Alvo**:
    - Determine se o scaffolding será feito na raiz do workspace ou em um subdiretório (ex.: `packages/<nome>`, `services/<nome>`, `modules/<nome>`).
-   - Inspecione o caminho de destino via `run_command`. Se houver arquivos pré-existentes, consulte o usuário para prevenir sobreposição acidental.
+   - Inspecione o caminho de destino via `run_command`. Se houver arquivos pré-existentes ou decisões em aberto sobre stack/arquétipo, consulte o usuário via `ask_question` em uma única rodada (com a 1ª opção `(Recommended)` e sem enviar mensagem prévia só de texto).
 2. **Sondagem de Linguagem e Runtime**:
    - Identifique a stack desejada (ex.: TypeScript/Node, Python, Go, Rust) e o gerenciador de pacotes preferido (pnpm, npm, uv, poetry, pip, etc.).
 3. **Seleção do Modelo Arquitetural**:
@@ -91,6 +91,8 @@ flowchart TD
    - Documente o propósito do projeto, o modelo arquitetural escolhido, a árvore de diretórios explicada e a lista de comandos para instalação, build, testes e linting.
 2. **Criação ou Atualização do `AGENTS.md`**:
    - Registre as regras de arquitetura locais, as convenções de imports e o comando oficial de build global a ser respeitado por todos os agentes em sessões futuras.
-3. **Handoff Interativo no Chat**:
-   - Apresente um resumo executivo com a lista de arquivos criados (usando links clicáveis `file:///`).
-   - Sugira os próximos passos lógicos e pergunte ao usuário se deseja acionar o `plan-designer` para criar o primeiro plano de implementação de regra de negócio.
+3. **Handoff Interativo Acoplado (`ask_question` na Mesma Resposta)**:
+   - Na **mesma resposta** que conclui o scaffolding (junto da gravação final de `README.md`/`AGENTS.md` ou imediatamente após o check de compilação retornar verde, **sem encerrar o texto com pergunta aberta** e nunca em turno separado só de texto), apresente o resumo executivo com links clicáveis `file:///` e invoque `ask_question`:
+     - `"(Recommended) Planejar a primeira funcionalidade agora (plan-designer)"`
+     - `"Refinar requisitos da primeira funcionalidade antes do plano (sparring)"`
+     - `"Apenas manter a estrutura gerada por enquanto"`

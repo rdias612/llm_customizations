@@ -4,7 +4,7 @@ Customizações para o Antigravity, organizadas em plugins. Cada plugin tem mani
 
 | Plugin | Versão | Descrição | Documentação |
 | --- | --- | --- | --- |
-| squad | 1.24.1 | Suíte de subagentes para refinamento de ideias e exploração técnica (sparring/divergent-trio), prototipagem visual/conceitual (concept-trio), scaffolding e refatoração guiada, design e execução de planos, debate adversário, ideação, auditoria de code slop/design e documentação técnica. | [squad/README.md](squad/README.md) |
+| squad | 1.24.2 | Suíte de subagentes para refinamento de ideias e exploração técnica (sparring/divergent-trio), prototipagem visual/conceitual (concept-trio), scaffolding e refatoração guiada, design e execução de planos, debate adversário, ideação, auditoria de code slop/design e documentação técnica. | [squad/README.md](squad/README.md) |
 
 Estrutura comum de cada plugin: `plugin.json`, `README.md`, `rules/AGENTS.md`, `agents/`, `skills/` e `assets/`.
 

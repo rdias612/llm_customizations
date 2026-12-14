@@ -136,11 +136,12 @@ Assim que o `feature-evaluator` concluir, encerre sua sessão:
 
 ---
 
-### Passo 5: Geração do Artefato Visual da UI e Apresentação no Chat
+### Passo 5: Geração do Artefato Visual da UI e Handoff Acoplado (`write_file` + `ask_question` no Mesmo Turno)
 
-1. **Geração Obrigatória do Artefato Nativo do Antigravity (`UserFacing: true`)**:
-   - Leia o conteúdo consolidado de `<eval_file>` (`ideation/03-curadoria-roadmap.md`).
-   - Crie o artefato visual em `<appDataDir>\brain\<conversation-id>/ideation_report.md` usando `write_file` com `ArtifactMetadata`:
+> **Regra Inegociável de Acoplamento**: Assim que ler `<eval_file>` (`ideation/03-curadoria-roadmap.md`), execute `write_file` (`ideation_report.md`), `update_steps` (marcando todas as fases como `done`) e `ask_question` **juntos no mesmo turno de `tool_calls`**. **Nunca** grave o artefato sozinho para re-resumir tudo em um turno de texto separado (`tools=[]`).
+
+1. **`write_file` — Artefato Nativo do Antigravity (`UserFacing: true`)**:
+   - Crie `<appDataDir>\brain\<conversation-id>/ideation_report.md` com `ArtifactMetadata`:
      - `UserFacing: true`
      - `RequestFeedback: false`
      - `Summary: "Relatório de Ideação, Scorecard e Roadmap de Funcionalidades"`
@@ -155,6 +156,9 @@ Assim que o `feature-evaluator` concluir, encerre sua sessão:
      ```
    - Seguido pelo conteúdo integral de `ideation/03-curadoria-roadmap.md`.
 
-2. **Apresentação Executiva no Chat**:
-   - Apresente o balanço executivo do avaliador (`X aprovadas | Y descartadas | Z sintéticas`) e destaque os **Quick Wins** recomendados.
-   - Exponha os links clicáveis `file:///` para todos os arquivos gerados em `ideation/` e aponte o usuário para o relatório completo aberto no painel lateral de artefatos.
+2. **Resumo Executivo Enxuto + `ask_question` no Mesmo Turno**:
+   - No texto dessa mesma resposta (máx. 4–6 linhas, **sem re-resumir o artefato e sem terminar com pergunta aberta**), apresente apenas o balanço (`X aprovadas | Y descartadas | Z sintéticas`), os **Quick Wins** e links clicáveis `file:///` para `ideation/`.
+   - Invoque **no mesmo turno** `ask_question` oferecendo os próximos passos (incluindo os IDs/títulos curtos dos Quick Wins recomendados nas opções quando houver):
+     - `"(Recommended) Especificar o principal Quick Win aprovado com sparring"`
+     - `"Gerar plano técnico direto para uma ideia aprovada (plan-designer)"`
+     - `"Apenas manter o relatório e roadmap salvos em ideation/"`

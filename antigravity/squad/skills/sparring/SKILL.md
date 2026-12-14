@@ -45,9 +45,9 @@ Analise a ideia procurando buracos reais conforme a natureza do pedido:
   - Como isso interage com dados ou fluxos que já existem no sistema?
   - O que **não** deve entrar nessa entrega (*Fora de Escopo*) e o que faria a entrega ser ruim mesmo funcionando tecnicamente (*Anti-Goals*)?
 
-Conduza a entrevista:
-1. Antes ou junto da primeira chamada `ask_question`, apresente em 3–5 linhas o que você entendeu do pedido e qualquer descoberta relevante do código atual.
-2. Formule de **2 a 4 perguntas diretas e específicas ao projeto** em uma chamada `ask_question`, colocando na primeira alternativa de cada pergunta a recomendação mais aderente ao projeto prefixada com `(Recommended)`.
+Conduza a entrevista em **um único turno atômico** (nunca envie o resumo/análise em uma resposta de texto isolada sem `tool_calls`, pois isso encerra o turno sem abrir o modal):
+1. Na **mesma resposta** em que invocar `ask_question`, inclua um texto enxuto (3–8 linhas, sem terminar o texto com perguntas abertas como *"responda abaixo"* ou *"como prefere?"*) resumindo o que entendeu do pedido e qualquer descoberta ou crítica relevante do código atual.
+2. Nessa mesma resposta, chame `ask_question` com **2 a 4 perguntas diretas e específicas ao projeto**, colocando na primeira alternativa de cada pergunta a recomendação mais aderente ao projeto prefixada com `(Recommended)`.
 3. Em perguntas sobre arquitetura, estrutura ou fluxo onde o usuário possa não saber qual caminho escolher, adicione a alternativa: `"Não tenho certeza — compare 3 opções para me ajudar a decidir"`.
 4. Se as respostas revelarem uma nova bifurcação importante, faça mais uma rodada curta de `ask_question` até que o desejo esteja fechado e sem ambiguidades.
 
@@ -59,8 +59,7 @@ Sempre que o usuário escolher *"Não tenho certeza — compare 3 opções..."* 
 
 #### Nível 1 — Comparação Rápida no Chat (Dúvidas de Produto, Fluxo ou Escopo)
 Se a dúvida for de comportamento, UX ou decisão arquitetural rápida que não exige ver código extenso:
-1. Apresente diretamente no chat uma **matriz enxuta com 3 abordagens contrastantes** (Pontos Fortes, Trade-offs e sua Recomendação Opinativa).
-2. Caso o usuário ainda queira ver o código/estrutura detalhada das 3 antes de decidir, ofereça disparar o **Nível 2 (Trio Técnico)**; caso contrário, colete a escolha via `ask_question` e siga para o Passo 3.
+1. Em **uma única resposta**, apresente a **matriz enxuta com 3 abordagens contrastantes** (Pontos Fortes, Trade-offs e Recomendação Opinativa, sem encerrar o texto com pergunta aberta) e invoque **no mesmo turno** `ask_question` para coletar a escolha (incluindo, quando fizer sentido técnico, uma 4ª opção `"Gerar 3 exemplos concretos em código/arquitetura antes de decidir (Nível 2)"`), seguindo depois para o Passo 3.
 
 #### Nível 2 — Exploração Técnica em Trio (`divergent-generator` x3 em `spec/opcoes_<slug>/`)
 Se a dúvida for técnica/estrutural e o usuário quiser ver **3 soluções/exemplos concretos em código ou arquitetura** para decidir:
@@ -68,8 +67,7 @@ Se a dúvida for técnica/estrutural e o usuário quiser ver **3 soluções/exem
    - **Opção 1 — Direta & In-Place (KISS / Zero Camadas Extras)**: menor superfície possível (1–2 funções/arquivos), direto no ponto de uso (`spec/opcoes_<slug>/opcao_1_direta.<ext>`).
    - **Opção 2 — Módulo Profundo (*Deep Module* / Interface Mínima)**: complexidade isolada atrás de uma interface pública minúscula (1–3 pontos de entrada) e fácil de testar (`spec/opcoes_<slug>/opcao_2_deep_module.<ext>`).
    - **Opção 3 — Declarativa / Orientada a Dados (Tabela / Pipeline)**: troca `if/else` imperativos por tabela de decisão, máquina de estados ou composição declarativa (`spec/opcoes_<slug>/opcao_3_declarativa.<ext>`).
-2. Assim que os 3 subagentes responderem, encerre imediatamente as 3 sessões com `manage_subagents(Action="kill", ConversationIds=[...])`.
-3. Apresente no chat os links clicáveis `file:///` para os 3 arquivos, a tabela comparativa de trade-offs, sua **Recomendação Opinativa** (incluindo eventual **Opção Híbrida** combinando o melhor de duas opções) e consulte o usuário via `ask_question`:
+2. Assim que os 3 subagentes responderem, execute **no mesmo turno** `manage_subagents(Action="kill", ConversationIds=[...])` e `ask_question`, acompanhados no texto da resposta pelos links clicáveis `file:///` para os 3 arquivos, tabela comparativa de trade-offs e **Recomendação Opinativa** (incluindo eventual **Opção Híbrida**, sem encerrar o texto com pergunta aberta):
    - `"(Recommended) Escolher a Opção X [ou Híbrida] para compor a spec"`
    - `"Escolher a Opção Y para compor a spec"`
    - `"Escolher a Opção Z para compor a spec"`
@@ -121,20 +119,21 @@ Se a dúvida for técnica/estrutural e o usuário quiser ver **3 soluções/exem
 - [ ] [Critério simples, claro e verificável 3]
 ```
 
-### Passo 4: Revisão, Criação Opcional de Issue e Handoff para o `plan-designer`
-1. Apresente no chat um resumo curto com o link clicável `[spec/<funcionalidade_resumida>.md](file:///<workspace_path>/spec/<funcionalidade_resumida>.md)`, destacando em 2–3 bullets os **Padrões Assumidos pelo Agente** para que o usuário possa conferi-los rapidamente.
-2. Consulte o usuário via `ask_question` para fechar o ciclo:
+### Passo 4: Entrega Acoplada, Criação Opcional de Issue e Handoff (`ask_question` no Mesmo Turno)
+> **Regra Inegociável de Acoplamento**: Chame `write_file` (Passo 3.2) e `ask_question` (abaixo) **no mesmo turno de `tool_calls`**. **Nunca** grave `spec/<funcionalidade_resumida>.md` sozinho para enviar o resumo em texto no turno seguinte (isso induz respostas `tools=[]` com perguntas retóricas em texto que encerram o turno sem abrir o modal).
+
+1. **No mesmo turno do `write_file`** da spec, invoque `ask_question` incluindo no `question` (e/ou em um texto curto na mesma resposta, **sem terminar o texto com pergunta aberta**) o link clicável `[spec/<funcionalidade_resumida>.md](file:///<workspace_path>/spec/<funcionalidade_resumida>.md)` e 2–3 bullets com os **Padrões Assumidos pelo Agente**, oferecendo:
    - `(Recommended) Aprovar spec e gerar o plano técnico agora (plan-designer)`
    - `Aprovar e manter apenas a spec salva em spec/ por enquanto`
    - `Ajustar pontos ou padrões assumidos na spec`
    - `Criar issue no repositório com a descrição completa da spec (como está)`
    - `Criar issue no repositório com versão resumida orientada ao usuário`
-3. **Se o usuário escolher criar uma issue no repositório**:
-   - Identifique o repositório alvo (por exemplo, inspecionando `git remote -v` para obter `owner/repo`) e crie a issue usando as ferramentas disponíveis (como o MCP do GitHub `issue_write` ou a CLI `gh issue create` via `run_command`). Caso não exista remoto configurado ou autenticação disponível, reporte o bloqueio claramente antes de prosseguir.
-   - **Com a descrição completa da spec (como está)**: utilize um título claro da funcionalidade e mantenha no corpo o conteúdo da `spec/<funcionalidade_resumida>.md` tal como foi gerado.
+2. **Se o usuário escolher criar uma issue no repositório**:
+   - Identifique o repositório alvo (`git remote -v`) e **priorize a CLI `gh issue create` via `run_command` (`WaitMsBeforeAsync: 10000`)**, que cria a issue de forma não-interativa e retorna a URL imediatamente (evite usar por padrão o MCP `issue_write`, pois ele abre um formulário interativo na UI sem criar a issue na hora e interrompe o handoff; só recorra ao MCP como fallback se `gh` não estiver disponível/autenticado, ou reporte o bloqueio claramente).
+   - **Com a descrição completa da spec (como está)**: utilize um título claro da funcionalidade e passe o arquivo `spec/<funcionalidade_resumida>.md` (`--body-file`).
    - **Com versão resumida orientada ao usuário**: redija uma versão concisa voltada ao ponto de vista do usuário/produto (objetivo e valor entregue, comportamento esperado na experiência, fluxo principal de uso, limites/fora de escopo relevantes ao usuário e critérios de aceite observáveis), **omitindo detalhes técnicos de implementação** ("bit técnico", nomes internos de módulos, tabelas, endpoints, assinaturas ou padrões técnicos assumidos).
-   - Após finalizar a criação da issue, apresente a confirmação (número e link da issue) no chat e execute **mais uma chamada `ask_question` na mesma resposta** exibindo as opções atuais de fechamento:
+   - Assim que `gh issue create` retornar a URL, informe o número/link da issue e invoque **`ask_question` nessa mesma resposta** (sem pergunta aberta no texto e sem turno intermediário só de texto):
      - `(Recommended) Aprovar spec e gerar o plano técnico agora (plan-designer)`
      - `Aprovar e manter apenas a spec salva em spec/ por enquanto`
      - `Ajustar pontos ou padrões assumidos na spec`
-4. **Se o usuário pedir ajustes**, atualize `spec/<funcionalidade_resumida>.md` com `edit_file` e confirme novamente via `ask_question` (item 2). **Se o usuário escolher gerar o plano técnico**, acione imediatamente o fluxo da skill `plan-designer` consumindo a spec aprovada.
+3. **Se o usuário pedir ajustes**, chame **`edit_file` (`spec/<funcionalidade_resumida>.md`) e `ask_question` (item 1) juntos no mesmo turno de `tool_calls`**. **Se o usuário escolher gerar o plano técnico**, leia `SKILL.md` do `plan-designer` e acione imediatamente seu fluxo consumindo a spec aprovada.
