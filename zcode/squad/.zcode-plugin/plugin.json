@@ -1,0 +1,13 @@
+{
+  "name": "squad",
+  "version": "1.25.0",
+  "description": "Orquestração de subagentes para especificação, prototipagem em trio, planejamento, debate adversário, execução com review/commit, auditoria e docs.",
+  "description_i18n": {
+    "en": "Subagent orchestration for specification, trio prototyping, planning, adversarial debate, execution with review/commit, audits and docs."
+  },
+  "author": {
+    "name": "Rian"
+  },
+  "skills": "skills",
+  "agents": "agents"
+}

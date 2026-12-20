@@ -1,0 +1,13 @@
+{
+  "name": "llm-customizations-zcode",
+  "plugins": [
+    {
+      "name": "squad",
+      "source": "./squad",
+      "version": "1.25.0",
+      "description": "Orquestração de subagentes para especificação, prototipagem em trio, planejamento, debate adversário, execução com review/commit, auditoria e docs.",
+      "displayName": "Squad",
+      "category": "productivity"
+    }
+  ]
+}
